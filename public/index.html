@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DaDadriver</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Nastaliq Urdu",sans-serif;background:#eef3fb;color:#12233d;padding-bottom:76px}
@@ -67,6 +69,19 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .switch{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
 .switch input{width:22px;height:22px}
 .hidden{display:none!important}
+.view-toggle{display:flex;background:#fff;border:1px solid #c9d8f2;border-radius:999px;padding:4px;margin:12px 0 4px}
+.view-toggle button{flex:1;border:0;background:none;border-radius:999px;padding:10px;font-size:15px;color:#5a6b85;cursor:pointer}
+.view-toggle button.on{background:#0b5ed7;color:#fff;font-weight:700}
+#map{height:52vh;min-height:340px;border-radius:18px;overflow:hidden;z-index:1;margin-top:10px}
+#pub-map{height:260px;border-radius:14px;overflow:hidden;z-index:1;margin-top:10px}
+.map-bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.map-bar .btn{width:auto;margin:0;padding:11px 18px;font-size:14px}
+.loc-status{font-size:13px;color:#5a6b85}
+.near-item{background:#fff;border-radius:14px;padding:14px;margin-top:10px;box-shadow:0 2px 8px rgba(10,42,107,.06);cursor:pointer}
+.dist{background:#e7f6ec;color:#137333;font-weight:700;border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.privacy{font-size:12.5px;color:#5a6b85;margin-top:8px;line-height:1.5}
+.leaflet-popup-content{font-family:inherit;min-width:190px}
+.leaflet-popup-content .wa{padding:9px;margin-top:10px;font-size:14px}
 .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#12233d;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;z-index:50;display:none;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -91,9 +106,26 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     </div>
   </div>
   <main>
-    <h2 class="count"><span id="list-title"></span> <span id="list-count"></span></h2>
-    <div class="grid" id="grid"></div>
-    <div class="empty hidden" id="empty"></div>
+    <div class="view-toggle" id="view-toggle">
+      <button data-mode="list" class="on" id="toggle-list"></button>
+      <button data-mode="map" id="toggle-map"></button>
+    </div>
+    <div id="pane-list">
+      <h2 class="count"><span id="list-title"></span> <span id="list-count"></span></h2>
+      <div class="grid" id="grid"></div>
+      <div class="empty hidden" id="empty"></div>
+    </div>
+    <div id="pane-map" class="hidden">
+      <div class="map-bar">
+        <button class="btn blue" id="locate-me" type="button"></button>
+        <span class="loc-status" id="loc-status"></span>
+      </div>
+      <div id="map"></div>
+      <p class="privacy" id="map-privacy"></p>
+      <h2 class="count"><span id="nearby-title"></span> <span id="nearby-count"></span></h2>
+      <div id="nearby-list"></div>
+      <div class="empty hidden" id="map-empty"></div>
+    </div>
   </main>
 </section>
 
@@ -122,6 +154,15 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       <div><label data-i18n="availableTo"></label><input type="date" name="availableTo"></div>
     </div>
     <label data-i18n="whatsapp"></label><input type="tel" name="whatsapp" id="pub-whatsapp" required placeholder="+966 5xxxxxxxx">
+    <label data-i18n="pickLocation"></label>
+    <div class="map-bar" style="margin-top:0">
+      <button class="btn ghost" id="pub-toggle-map" type="button"></button>
+      <button class="btn ghost" id="pub-use-location" type="button"></button>
+      <button class="btn ghost hidden" id="pub-clear-location" type="button"></button>
+    </div>
+    <div id="pub-map" class="hidden"></div>
+    <p class="privacy" id="pub-loc-status"></p>
+    <p class="privacy" data-i18n="locationPrivacy"></p>
     <label data-i18n="photo"></label><input type="file" id="pub-photo" accept="image/*">
     <label data-i18n="vehiclePhoto"></label><input type="file" id="pub-vphoto" accept="image/*">
     <button class="btn blue" type="submit" id="pub-submit"></button>
@@ -148,7 +189,7 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 <nav id="bottom-nav">
   <button data-view="home" class="on"><span class="ic">⌂</span><span data-i18n="navHome"></span></button>
-  <button data-view="home" data-focus-search="1"><span class="ic">⌕</span><span data-i18n="navFind"></span></button>
+  <button data-view="home" data-map-mode="1"><span class="ic">🗺</span><span data-i18n="navMap"></span></button>
   <button data-view="publish" class="pub"><span class="ic">+</span><span data-i18n="navPublish"></span></button>
   <button data-view="admin"><span class="ic">◉</span><span data-i18n="navAdmin"></span></button>
 </nav>
@@ -176,10 +217,10 @@ const CITY_I18N={
 const NATIONALITIES=['Saudi Arabia','UAE','Egypt','Jordan','Pakistan','India','Bangladesh','Philippines','Indonesia','Yemen','Sudan','Nepal','Sri Lanka','China','Other'];
 const VEHICLES=['sedan','suv','van','pickup','truck','bus'];
 const I18N={
-zh:{business:'商务合作',tagline:'中东带车司机 · 短期用车 — 完全免费，WhatsApp 直接聊，不显示号码',search:'搜索城市、车型、司机名字…',trust1:'✓ 司机免费发布',trust2:'💬 点按钮直接 WhatsApp 对话',trust3:'🛡 页面不显示电话号码',allCountries:'全部国家',allCities:'全部城市',allSettle:'全部结算方式',daily:'日结',weekly:'周结',monthly:'月结',allNationality:'全部国籍',allVehicle:'全部车型',yearsAny:'驾龄不限',yearsPlus:'年以上驾龄',listTitle:'全部带车司机',driversUnit:'位',empty:'没有符合条件的司机，换个筛选试试',navHome:'首页',navFind:'找司机',navPublish:'发布',navAdmin:'我的/管理',pubTitle:'发布我的信息（免费）',name:'名字',nationality:'国籍',age:'年龄',drivingYears:'驾龄（年）',vehicleType:'车型',vehicleModel:'车辆型号',country:'国家',city:'城市',cityCustom:'城市不在列表里？在这里填',settlement:'期望结算方式（可多选，填金额）',availableFrom:'可工作开始日期',availableTo:'结束日期（长期可不填）',whatsapp:'WhatsApp 号码（页面不显示）',photo:'本人照片',vehiclePhoto:'车辆照片',submit:'提交发布',submittedPending:'提交成功！审核通过后上架',submittedLive:'提交成功！已直接上架',adminTitle:'管理审核',adminPassword:'管理密码',login:'进入管理',autoApprove:'自动审核通过（司机提交直接上架）',approveAll:'一键通过全部待审核',downloadDrivers:'⬇ 下载司机信息 (CSV/Excel)',downloadFailed:'下载失败，请重新登录管理',approve:'通过上架',del:'删除',pending:'待审核',approved:'已上架',sample:'示例',waChat:'WhatsApp 直接聊',yearsOld:'岁',driveYears:'年驾龄',from:'起',longTerm:'长期',close:'关闭',wrongPass:'密码不对',sedan:'轿车',suv:'SUV',van:'面包车',pickup:'皮卡',truck:'货车',bus:'巴士',amount:'金额'},
-en:{business:'Business',tagline:'Middle East drivers with cars · Short-term hire — completely free, chat on WhatsApp, number hidden',search:'Search city, vehicle, driver name…',trust1:'✓ Free for drivers',trust2:'💬 Tap to chat on WhatsApp',trust3:'🛡 Phone number never shown',allCountries:'All countries',allCities:'All cities',allSettle:'All payment types',daily:'Daily',weekly:'Weekly',monthly:'Monthly',allNationality:'All nationalities',allVehicle:'All vehicles',yearsAny:'Any experience',yearsPlus:'+ yrs driving',listTitle:'All drivers with cars',driversUnit:'drivers',empty:'No drivers match. Try different filters.',navHome:'Home',navFind:'Find driver',navPublish:'Post',navAdmin:'Mine/Admin',pubTitle:'Post my profile (free)',name:'Name',nationality:'Nationality',age:'Age',drivingYears:'Driving years',vehicleType:'Vehicle type',vehicleModel:'Vehicle model',country:'Country',city:'City',cityCustom:'City not listed? Type here',settlement:'Expected payment (multi-select, enter amount)',availableFrom:'Available from',availableTo:'Available to (blank = long term)',whatsapp:'WhatsApp number (never shown)',photo:'Your photo',vehiclePhoto:'Vehicle photo',submit:'Submit',submittedPending:'Submitted! It will appear after review.',submittedLive:'Submitted and live now!',adminTitle:'Admin review',adminPassword:'Admin password',login:'Enter admin',autoApprove:'Auto-approve (posts go live instantly)',approveAll:'Approve all pending',downloadDrivers:'⬇ Download driver info (CSV/Excel)',downloadFailed:'Download failed, please log in again',approve:'Approve',del:'Delete',pending:'Pending',approved:'Live',sample:'Sample',waChat:'Chat on WhatsApp',yearsOld:'yrs old',driveYears:'yrs driving',from:'from',longTerm:'long term',close:'Close',wrongPass:'Wrong password',sedan:'Sedan',suv:'SUV',van:'Van',pickup:'Pickup',truck:'Truck',bus:'Bus',amount:'Amount'},
-ar:{business:'شراكة تجارية',tagline:'سائقون مع سيارات في الشرق الأوسط · تأجير قصير الأجل — مجاناً بالكامل، تحدث عبر واتساب، الرقم مخفي',search:'ابحث عن مدينة أو سيارة أو اسم سائق…',trust1:'✓ النشر مجاني للسائقين',trust2:'💬 اضغط للمحادثة على واتساب',trust3:'🛡 الرقم لا يظهر أبداً',allCountries:'كل الدول',allCities:'كل المدن',allSettle:'كل طرق الدفع',daily:'يومي',weekly:'أسبوعي',monthly:'شهري',allNationality:'كل الجنسيات',allVehicle:'كل السيارات',yearsAny:'أي خبرة',yearsPlus:'+ سنوات قيادة',listTitle:'كل السائقين مع سيارات',driversUnit:'سائق',empty:'لا يوجد سائقون مطابقون. جرّب تصفية أخرى.',navHome:'الرئيسية',navFind:'ابحث عن سائق',navPublish:'انشر',navAdmin:'حسابي/الإدارة',pubTitle:'انشر معلوماتي (مجاناً)',name:'الاسم',nationality:'الجنسية',age:'العمر',drivingYears:'سنوات القيادة',vehicleType:'نوع السيارة',vehicleModel:'موديل السيارة',country:'الدولة',city:'المدينة',cityCustom:'المدينة غير موجودة؟ اكتبها هنا',settlement:'طريقة الدفع المتوقعة (اختيار متعدد مع المبلغ)',availableFrom:'متاح من تاريخ',availableTo:'إلى تاريخ (اتركه فارغاً للطويل الأجل)',whatsapp:'رقم واتساب (لا يظهر)',photo:'صورتك',vehiclePhoto:'صورة السيارة',submit:'إرسال',submittedPending:'تم الإرسال! سيظهر بعد المراجعة.',submittedLive:'تم الإرسال وهو منشور الآن!',adminTitle:'مراجعة الإدارة',adminPassword:'كلمة مرور الإدارة',login:'دخول الإدارة',autoApprove:'الموافقة التلقائية (النشر فوراً)',approveAll:'الموافقة على كل المعلقة',downloadDrivers:'⬇ تنزيل معلومات السائقين (CSV/Excel)',downloadFailed:'فشل التنزيل، سجل الدخول مرة أخرى',approve:'موافقة ونشر',del:'حذف',pending:'قيد المراجعة',approved:'منشور',sample:'مثال',waChat:'محادثة واتساب',yearsOld:'سنة',driveYears:'سنوات قيادة',from:'من',longTerm:'طويل الأجل',close:'إغلاق',wrongPass:'كلمة المرور غير صحيحة',sedan:'سيدان',suv:'دفع رباعي',van:'فان',pickup:'بيك أب',truck:'شاحنة',bus:'حافلة',amount:'المبلغ'},
-ur:{business:'کاروباری رابطہ',tagline:'مشرق وسطیٰ میں گاڑی سمیت ڈرائیور · قلیل مدتی — بالکل مفت، واٹس ایپ پر بات کریں، نمبر ظاہر نہیں ہوتا',search:'شہر، گاڑی یا ڈرائیور کا نام تلاش کریں…',trust1:'✓ ڈرائیوروں کے لیے مفت',trust2:'💬 واٹس ایپ پر بات کرنے کے لیے دبائیں',trust3:'🛡 فون نمبر کبھی ظاہر نہیں ہوتا',allCountries:'تمام ممالک',allCities:'تمام شہر',allSettle:'تمام ادائیگی کی اقسام',daily:'روزانہ',weekly:'ہفتہ وار',monthly:'ماہانہ',allNationality:'تمام قومیتیں',allVehicle:'تمام گاڑیاں',yearsAny:'کوئی بھی تجربہ',yearsPlus:'+ سال ڈرائیونگ',listTitle:'گاڑی سمیت تمام ڈرائیور',driversUnit:'ڈرائیور',empty:'کوئی ڈرائیور نہیں ملا۔ فلٹر بدلیں۔',navHome:'ہوم',navFind:'ڈرائیور تلاش کریں',navPublish:'شائع کریں',navAdmin:'میرا/انتظامیہ',pubTitle:'میری معلومات شائع کریں (مفت)',name:'نام',nationality:'قومیت',age:'عمر',drivingYears:'ڈرائیونگ کے سال',vehicleType:'گاڑی کی قسم',vehicleModel:'گاڑی کا ماڈل',country:'ملک',city:'شہر',cityCustom:'شہر فہرست میں نہیں؟ یہاں لکھیں',settlement:'متوقع ادائیگی (متعدد انتخاب، رقم لکھیں)',availableFrom:'دستیاب از تاریخ',availableTo:'تا تاریخ (طویل مدت کے لیے خالی چھوڑیں)',whatsapp:'واٹس ایپ نمبر (ظاہر نہیں ہوتا)',photo:'آپ کی تصویر',vehiclePhoto:'گاڑی کی تصویر',submit:'جمع کرائیں',submittedPending:'جمع ہو گیا! جائزے کے بعد ظاہر ہوگا۔',submittedLive:'جمع ہو گیا اور اب شائع ہے!',adminTitle:'انتظامی جائزہ',adminPassword:'انتظامی پاس ورڈ',login:'انتظامیہ میں داخل ہوں',autoApprove:'خودکار منظوری (فوراً شائع)',approveAll:'تمام زیر التوا منظور کریں',downloadDrivers:'⬇ ڈرائیور کی معلومات ڈاؤن لوڈ کریں (CSV/Excel)',downloadFailed:'ڈاؤن لوڈ ناکام، دوبارہ لاگ ان کریں',approve:'منظور کریں',del:'حذف کریں',pending:'زیر التوا',approved:'شائع شدہ',sample:'مثال',waChat:'واٹس ایپ پر بات کریں',yearsOld:'سال',driveYears:'سال ڈرائیونگ',from:'سے',longTerm:'طویل مدت',close:'بند کریں',wrongPass:'غلط پاس ورڈ',sedan:'سیڈان',suv:'ایس یو وی',van:'وین',pickup:'پک اپ',truck:'ٹرک',bus:'بس',amount:'رقم'},
+zh:{navMap:'地图',listView:'☰ 列表',mapView:'🗺 地图',locateMe:'📍 定位我，看附近司机',locating:'正在定位…',locFailed:'定位失败，请允许浏览器定位权限',nearbyTitle:'附近司机（按距离）',mapDriversTitle:'地图上的司机',noMapDrivers:'当前筛选下没有带位置的司机，司机发布时选了位置才会显示在地图上',away:'距你',pickLocation:'我的位置（可选，不选也能发布）',chooseOnMap:'🗺 在地图上选位置',useMyLocation:'📍 用我当前定位',clearLocation:'清除位置',tapMapToPick:'点地图任意位置放标记，可拖动微调',locationSet:'已选位置，顾客能在地图上看到你附近区域',locationPrivacy:'隐私：只显示你自愿选择的位置（约到街区精度），不选位置不影响发布和列表展示。',mapPrivacy:'地图只显示司机自愿分享的位置；点标记看司机信息。',business:'商务合作',tagline:'中东带车司机 · 短期用车 — 完全免费，WhatsApp 直接聊，不显示号码',search:'搜索城市、车型、司机名字…',trust1:'✓ 司机免费发布',trust2:'💬 点按钮直接 WhatsApp 对话',trust3:'🛡 页面不显示电话号码',allCountries:'全部国家',allCities:'全部城市',allSettle:'全部结算方式',daily:'日结',weekly:'周结',monthly:'月结',allNationality:'全部国籍',allVehicle:'全部车型',yearsAny:'驾龄不限',yearsPlus:'年以上驾龄',listTitle:'全部带车司机',driversUnit:'位',empty:'没有符合条件的司机，换个筛选试试',navHome:'首页',navFind:'找司机',navPublish:'发布',navAdmin:'我的/管理',pubTitle:'发布我的信息（免费）',name:'名字',nationality:'国籍',age:'年龄',drivingYears:'驾龄（年）',vehicleType:'车型',vehicleModel:'车辆型号',country:'国家',city:'城市',cityCustom:'城市不在列表里？在这里填',settlement:'期望结算方式（可多选，填金额）',availableFrom:'可工作开始日期',availableTo:'结束日期（长期可不填）',whatsapp:'WhatsApp 号码（页面不显示）',photo:'本人照片',vehiclePhoto:'车辆照片',submit:'提交发布',submittedPending:'提交成功！审核通过后上架',submittedLive:'提交成功！已直接上架',adminTitle:'管理审核',adminPassword:'管理密码',login:'进入管理',autoApprove:'自动审核通过（司机提交直接上架）',approveAll:'一键通过全部待审核',downloadDrivers:'⬇ 下载司机信息 (CSV/Excel)',downloadFailed:'下载失败，请重新登录管理',approve:'通过上架',del:'删除',pending:'待审核',approved:'已上架',sample:'示例',waChat:'WhatsApp 直接聊',yearsOld:'岁',driveYears:'年驾龄',from:'起',longTerm:'长期',close:'关闭',wrongPass:'密码不对',sedan:'轿车',suv:'SUV',van:'面包车',pickup:'皮卡',truck:'货车',bus:'巴士',amount:'金额'},
+en:{navMap:'Map',listView:'☰ List',mapView:'🗺 Map',locateMe:'📍 Locate me, show nearby',locating:'Locating…',locFailed:'Location failed. Please allow location permission.',nearbyTitle:'Nearby drivers (by distance)',mapDriversTitle:'Drivers on map',noMapDrivers:'No drivers with a location under current filters. Drivers appear here if they picked a location when posting.',away:'from you',pickLocation:'My location (optional)',chooseOnMap:'🗺 Pick on map',useMyLocation:'📍 Use my current location',clearLocation:'Clear location',tapMapToPick:'Tap the map to drop a pin, drag to adjust',locationSet:'Location set. Customers can see your area on the map.',locationPrivacy:'Privacy: only the location you choose to share is shown (approx. neighbourhood accuracy). Posting without a location is fine.',mapPrivacy:'The map only shows locations drivers chose to share. Tap a pin for details.',business:'Business',tagline:'Middle East drivers with cars · Short-term hire — completely free, chat on WhatsApp, number hidden',search:'Search city, vehicle, driver name…',trust1:'✓ Free for drivers',trust2:'💬 Tap to chat on WhatsApp',trust3:'🛡 Phone number never shown',allCountries:'All countries',allCities:'All cities',allSettle:'All payment types',daily:'Daily',weekly:'Weekly',monthly:'Monthly',allNationality:'All nationalities',allVehicle:'All vehicles',yearsAny:'Any experience',yearsPlus:'+ yrs driving',listTitle:'All drivers with cars',driversUnit:'drivers',empty:'No drivers match. Try different filters.',navHome:'Home',navFind:'Find driver',navPublish:'Post',navAdmin:'Mine/Admin',pubTitle:'Post my profile (free)',name:'Name',nationality:'Nationality',age:'Age',drivingYears:'Driving years',vehicleType:'Vehicle type',vehicleModel:'Vehicle model',country:'Country',city:'City',cityCustom:'City not listed? Type here',settlement:'Expected payment (multi-select, enter amount)',availableFrom:'Available from',availableTo:'Available to (blank = long term)',whatsapp:'WhatsApp number (never shown)',photo:'Your photo',vehiclePhoto:'Vehicle photo',submit:'Submit',submittedPending:'Submitted! It will appear after review.',submittedLive:'Submitted and live now!',adminTitle:'Admin review',adminPassword:'Admin password',login:'Enter admin',autoApprove:'Auto-approve (posts go live instantly)',approveAll:'Approve all pending',downloadDrivers:'⬇ Download driver info (CSV/Excel)',downloadFailed:'Download failed, please log in again',approve:'Approve',del:'Delete',pending:'Pending',approved:'Live',sample:'Sample',waChat:'Chat on WhatsApp',yearsOld:'yrs old',driveYears:'yrs driving',from:'from',longTerm:'long term',close:'Close',wrongPass:'Wrong password',sedan:'Sedan',suv:'SUV',van:'Van',pickup:'Pickup',truck:'Truck',bus:'Bus',amount:'Amount'},
+ar:{navMap:'الخريطة',listView:'☰ قائمة',mapView:'🗺 خريطة',locateMe:'📍 حدد موقعي وأظهر القريبين',locating:'جارٍ تحديد الموقع…',locFailed:'فشل تحديد الموقع. اسمح بصلاحية الموقع.',nearbyTitle:'السائقون القريبون (حسب المسافة)',mapDriversTitle:'السائقون على الخريطة',noMapDrivers:'لا يوجد سائقون بموقع ضمن التصفية الحالية. يظهر السائق هنا إذا اختار موقعاً عند النشر.',away:'منك',pickLocation:'موقعي (اختياري)',chooseOnMap:'🗺 اختر على الخريطة',useMyLocation:'📍 استخدم موقعي الحالي',clearLocation:'مسح الموقع',tapMapToPick:'اضغط على الخريطة لوضع علامة، واسحبها للضبط',locationSet:'تم تعيين الموقع. يمكن للعملاء رؤية منطقتك على الخريطة.',locationPrivacy:'الخصوصية: يظهر فقط الموقع الذي تختار مشاركته (بدقة الحي تقريباً). النشر بدون موقع ممكن.',mapPrivacy:'تعرض الخريطة فقط المواقع التي اختار السائقون مشاركتها. اضغط على علامة للتفاصيل.',business:'شراكة تجارية',tagline:'سائقون مع سيارات في الشرق الأوسط · تأجير قصير الأجل — مجاناً بالكامل، تحدث عبر واتساب، الرقم مخفي',search:'ابحث عن مدينة أو سيارة أو اسم سائق…',trust1:'✓ النشر مجاني للسائقين',trust2:'💬 اضغط للمحادثة على واتساب',trust3:'🛡 الرقم لا يظهر أبداً',allCountries:'كل الدول',allCities:'كل المدن',allSettle:'كل طرق الدفع',daily:'يومي',weekly:'أسبوعي',monthly:'شهري',allNationality:'كل الجنسيات',allVehicle:'كل السيارات',yearsAny:'أي خبرة',yearsPlus:'+ سنوات قيادة',listTitle:'كل السائقين مع سيارات',driversUnit:'سائق',empty:'لا يوجد سائقون مطابقون. جرّب تصفية أخرى.',navHome:'الرئيسية',navFind:'ابحث عن سائق',navPublish:'انشر',navAdmin:'حسابي/الإدارة',pubTitle:'انشر معلوماتي (مجاناً)',name:'الاسم',nationality:'الجنسية',age:'العمر',drivingYears:'سنوات القيادة',vehicleType:'نوع السيارة',vehicleModel:'موديل السيارة',country:'الدولة',city:'المدينة',cityCustom:'المدينة غير موجودة؟ اكتبها هنا',settlement:'طريقة الدفع المتوقعة (اختيار متعدد مع المبلغ)',availableFrom:'متاح من تاريخ',availableTo:'إلى تاريخ (اتركه فارغاً للطويل الأجل)',whatsapp:'رقم واتساب (لا يظهر)',photo:'صورتك',vehiclePhoto:'صورة السيارة',submit:'إرسال',submittedPending:'تم الإرسال! سيظهر بعد المراجعة.',submittedLive:'تم الإرسال وهو منشور الآن!',adminTitle:'مراجعة الإدارة',adminPassword:'كلمة مرور الإدارة',login:'دخول الإدارة',autoApprove:'الموافقة التلقائية (النشر فوراً)',approveAll:'الموافقة على كل المعلقة',downloadDrivers:'⬇ تنزيل معلومات السائقين (CSV/Excel)',downloadFailed:'فشل التنزيل، سجل الدخول مرة أخرى',approve:'موافقة ونشر',del:'حذف',pending:'قيد المراجعة',approved:'منشور',sample:'مثال',waChat:'محادثة واتساب',yearsOld:'سنة',driveYears:'سنوات قيادة',from:'من',longTerm:'طويل الأجل',close:'إغلاق',wrongPass:'كلمة المرور غير صحيحة',sedan:'سيدان',suv:'دفع رباعي',van:'فان',pickup:'بيك أب',truck:'شاحنة',bus:'حافلة',amount:'المبلغ'},
+ur:{navMap:'نقشہ',listView:'☰ فہرست',mapView:'🗺 نقشہ',locateMe:'📍 میرا مقام، قریبی ڈرائیور دکھائیں',locating:'مقام تلاش ہو رہا ہے…',locFailed:'مقام ناکام۔ براہ کرم مقام کی اجازت دیں۔',nearbyTitle:'قریبی ڈرائیور (فاصلے کے مطابق)',mapDriversTitle:'نقشے پر ڈرائیور',noMapDrivers:'موجودہ فلٹر میں مقام والے ڈرائیور نہیں۔ ڈرائیور یہاں تب آتا ہے جب شائع کرتے وقت مقام چنے۔',away:'آپ سے',pickLocation:'میرا مقام (اختیاری)',chooseOnMap:'🗺 نقشے پر چنیں',useMyLocation:'📍 میرا موجودہ مقام استعمال کریں',clearLocation:'مقام صاف کریں',tapMapToPick:'نقشے پر دبائیں، پن لگائیں اور گھسیٹ کر درست کریں',locationSet:'مقام مقرر ہو گیا۔ گاہک نقشے پر آپ کا علاقہ دیکھ سکتے ہیں۔',locationPrivacy:'رازداری: صرف وہی مقام ظاہر ہوتا ہے جو آپ خود شیئر کریں (تقریباً محلے کی درستگی)۔ بغیر مقام شائع کرنا بھی ٹھیک ہے۔',mapPrivacy:'نقشہ صرف وہ مقامات دکھاتا ہے جو ڈرائیوروں نے خود شیئر کیے۔ تفصیل کے لیے پن دبائیں۔',business:'کاروباری رابطہ',tagline:'مشرق وسطیٰ میں گاڑی سمیت ڈرائیور · قلیل مدتی — بالکل مفت، واٹس ایپ پر بات کریں، نمبر ظاہر نہیں ہوتا',search:'شہر، گاڑی یا ڈرائیور کا نام تلاش کریں…',trust1:'✓ ڈرائیوروں کے لیے مفت',trust2:'💬 واٹس ایپ پر بات کرنے کے لیے دبائیں',trust3:'🛡 فون نمبر کبھی ظاہر نہیں ہوتا',allCountries:'تمام ممالک',allCities:'تمام شہر',allSettle:'تمام ادائیگی کی اقسام',daily:'روزانہ',weekly:'ہفتہ وار',monthly:'ماہانہ',allNationality:'تمام قومیتیں',allVehicle:'تمام گاڑیاں',yearsAny:'کوئی بھی تجربہ',yearsPlus:'+ سال ڈرائیونگ',listTitle:'گاڑی سمیت تمام ڈرائیور',driversUnit:'ڈرائیور',empty:'کوئی ڈرائیور نہیں ملا۔ فلٹر بدلیں۔',navHome:'ہوم',navFind:'ڈرائیور تلاش کریں',navPublish:'شائع کریں',navAdmin:'میرا/انتظامیہ',pubTitle:'میری معلومات شائع کریں (مفت)',name:'نام',nationality:'قومیت',age:'عمر',drivingYears:'ڈرائیونگ کے سال',vehicleType:'گاڑی کی قسم',vehicleModel:'گاڑی کا ماڈل',country:'ملک',city:'شہر',cityCustom:'شہر فہرست میں نہیں؟ یہاں لکھیں',settlement:'متوقع ادائیگی (متعدد انتخاب، رقم لکھیں)',availableFrom:'دستیاب از تاریخ',availableTo:'تا تاریخ (طویل مدت کے لیے خالی چھوڑیں)',whatsapp:'واٹس ایپ نمبر (ظاہر نہیں ہوتا)',photo:'آپ کی تصویر',vehiclePhoto:'گاڑی کی تصویر',submit:'جمع کرائیں',submittedPending:'جمع ہو گیا! جائزے کے بعد ظاہر ہوگا۔',submittedLive:'جمع ہو گیا اور اب شائع ہے!',adminTitle:'انتظامی جائزہ',adminPassword:'انتظامی پاس ورڈ',login:'انتظامیہ میں داخل ہوں',autoApprove:'خودکار منظوری (فوراً شائع)',approveAll:'تمام زیر التوا منظور کریں',downloadDrivers:'⬇ ڈرائیور کی معلومات ڈاؤن لوڈ کریں (CSV/Excel)',downloadFailed:'ڈاؤن لوڈ ناکام، دوبارہ لاگ ان کریں',approve:'منظور کریں',del:'حذف کریں',pending:'زیر التوا',approved:'شائع شدہ',sample:'مثال',waChat:'واٹس ایپ پر بات کریں',yearsOld:'سال',driveYears:'سال ڈرائیونگ',from:'سے',longTerm:'طویل مدت',close:'بند کریں',wrongPass:'غلط پاس ورڈ',sedan:'سیڈان',suv:'ایس یو وی',van:'وین',pickup:'پک اپ',truck:'ٹرک',bus:'بس',amount:'رقم'},
 };
 let lang=localStorage.getItem('dadadriver-lang')||'zh';
 let drivers=[];
@@ -190,6 +231,13 @@ const cityName=c=>(CITY_I18N[c]&&CITY_I18N[c][lang])||c;
 const countryName=code=>COUNTRIES[code]?COUNTRIES[code].name[lang]:code;
 const currency=code=>COUNTRIES[code]?COUNTRIES[code].currency[lang]:'';
 const CAR_SVG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#dbe7fa"/><text x="320" y="205" font-size="120" text-anchor="middle">🚗</text></svg>');
+const CITY_COORDS={'Riyadh':[24.7136,46.6753],'Jeddah':[21.4858,39.1925],'Makkah':[21.3891,39.8579],'Madinah':[24.5247,39.5692],'Dammam':[26.4207,50.0888],'Khobar':[26.2172,50.1971],'Jubail':[27.0046,49.6460],'Tabuk':[28.3838,36.5550],'Abha':[18.2164,42.5053],'Khamis Mushait':[18.3060,42.7290],'Buraidah':[26.3592,43.9818],'Hail':[27.5114,41.7208],'Taif':[21.2703,40.4158],'Yanbu':[24.0232,38.1900],'Najran':[17.4933,44.1277],'Jazan':[16.8892,42.5511],'Dubai':[25.2048,55.2708],'Abu Dhabi':[24.4539,54.3773],'Sharjah':[25.3463,55.4209],'Ajman':[25.4052,55.5136],'Ras Al Khaimah':[25.7895,55.9432],'Fujairah':[25.1288,56.3265],'Al Ain':[24.2075,55.7447],'Doha':[25.2854,51.5310],'Al Rayyan':[25.2919,51.4244],'Al Wakrah':[25.1715,51.6034],'Lusail':[25.4200,51.4900],'Kuwait City':[29.3759,47.9774],'Hawalli':[29.3328,48.0280],'Salmiya':[29.3336,48.0734],'Jahra':[29.3375,47.6581],'Ahmadi':[29.0769,48.0838],'Manama':[26.2285,50.5860],'Riffa':[26.1291,50.5550],'Muharraq':[26.2572,50.6119],'Hamad Town':[26.1149,50.5070],'Muscat':[23.5880,58.3829],'Salalah':[17.0197,54.0897],'Sohar':[24.3428,56.7075],'Nizwa':[22.9333,57.5333],'Cairo':[30.0444,31.2357],'Alexandria':[31.2001,29.9187],'Giza':[30.0131,31.2089],'Sharm El Sheikh':[27.9158,34.3300],'Hurghada':[27.2579,33.8116],'Amman':[31.9454,35.9284],'Irbid':[32.5556,35.8500],'Zarqa':[32.0728,36.0880],'Aqaba':[29.5321,35.0063]};
+let homeMode='list', myLoc=null, mainMap=null, mainMarkers=null, myMarker=null;
+let pubMap=null, pubMarker=null, pubLat=null, pubLng=null;
+const hasCoords=d=>typeof d.lat==='number'&&typeof d.lng==='number';
+function distKm(a,b,c,d){const R=6371,r=x=>x*Math.PI/180;const h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function fmtDist(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'}
+function driverDist(d){return (myLoc&&hasCoords(d))?distKm(myLoc.lat,myLoc.lng,d.lat,d.lng):null}
 const AVATAR_SVG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#dbe7fa"/><text x="100" y="130" font-size="90" text-anchor="middle">👤</text></svg>');
 
 function toast(msg){const el=$('#toast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',3200)}
@@ -235,13 +283,78 @@ function renderList(){
          <div><div class="name">${esc(d.name)}${d.sample?` <span class="tag">${t('sample')}</span>`:''}</div>
          <div class="sub">${cityName(d.city)} · ${countryName(d.country)}</div></div></div>
        <div class="tags"><span class="tag">${esc(d.nationality)}</span><span class="tag">${d.age} ${t('yearsOld')}</span><span class="tag">${d.drivingYears} ${t('driveYears')}</span><span class="tag">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</span>${payTags(d)}</div>
-       <div class="sub" style="margin-top:8px">${dateRange(d)}</div>
+       <div class="sub" style="margin-top:8px">${dateRange(d)}${driverDist(d)!=null?` · <span class="dist">${fmtDist(driverDist(d))} ${t('away')}</span>`:''}</div>
        <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t('waChat')}</a>
      </div>
    </article>`).join('');
   document.querySelectorAll('.card').forEach(c=>c.onclick=()=>showDetail(drivers.find(d=>d.id===c.dataset.id)));
+  if(homeMode==='map')renderMap();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setHomeMode(mode){
+  homeMode=mode;
+  $('#pane-list').classList.toggle('hidden',mode!=='list');
+  $('#pane-map').classList.toggle('hidden',mode!=='map');
+  document.querySelectorAll('#view-toggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  if(mode==='map')setTimeout(renderMap,60);
+}
+document.querySelectorAll('#view-toggle button').forEach(b=>b.onclick=()=>setHomeMode(b.dataset.mode));
+function ensureMainMap(){
+  if(mainMap||typeof L==='undefined')return;
+  mainMap=L.map('map').setView([24.7136,46.6753],5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(mainMap);
+  mainMarkers=L.layerGroup().addTo(mainMap);
+}
+function renderMap(){
+  ensureMainMap(); if(!mainMap)return;
+  mainMap.invalidateSize();
+  mainMarkers.clearLayers();
+  const list=filtered().filter(hasCoords)
+    .map(d=>({d,dist:driverDist(d)}))
+    .sort((a,b)=>(a.dist??1e9)-(b.dist??1e9));
+  const bounds=[];
+  list.forEach(({d,dist})=>{
+    bounds.push([d.lat,d.lng]);
+    const price=(d.settlements||[]).map(s=>`${s.amount} ${currency(d.country)}/${t(s.type)}`).join(' · ');
+    L.marker([d.lat,d.lng]).addTo(mainMarkers).bindPopup(
+      `<div class="name">${esc(d.name)}${d.sample?` <span class="tag">${t('sample')}</span>`:''}</div>`+
+      `<div class="sub">${cityName(d.city)} · ${countryName(d.country)}${dist!=null?` · ${fmtDist(dist)} ${t('away')}`:''}</div>`+
+      `<div class="sub">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</div>`+
+      (price?`<div class="sub">${price}</div>`:'')+
+      `<a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">${t('waChat')}</a>`);
+  });
+  if(myLoc){
+    bounds.push([myLoc.lat,myLoc.lng]);
+    if(myMarker)myMarker.remove();
+    myMarker=L.circleMarker([myLoc.lat,myLoc.lng],{radius:9,color:'#0b5ed7',fillColor:'#0b5ed7',fillOpacity:.85}).addTo(mainMap);
+  }
+  if(bounds.length===1)mainMap.setView(bounds[0],11);
+  else if(bounds.length>1)mainMap.fitBounds(bounds,{padding:[36,36],maxZoom:12});
+  $('#nearby-title').textContent=myLoc?t('nearbyTitle'):t('mapDriversTitle');
+  $('#nearby-count').textContent=`${list.length} ${t('driversUnit')}`;
+  $('#map-empty').textContent=t('noMapDrivers');
+  $('#map-empty').classList.toggle('hidden',list.length>0);
+  $('#nearby-list').innerHTML=list.map(({d,dist})=>`
+    <div class="near-item" data-id="${d.id}">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="name">${esc(d.name)}${d.sample?` <span class="tag">${t('sample')}</span>`:''}</div>
+        <div class="sub">${cityName(d.city)} · ${countryName(d.country)} · ${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</div></div>
+        ${dist!=null?`<span class="dist">${fmtDist(dist)}</span>`:''}
+      </div>
+      <div class="tags">${payTags(d)}</div>
+      <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t('waChat')}</a>
+    </div>`).join('');
+  document.querySelectorAll('.near-item').forEach(c=>c.onclick=()=>showDetail(drivers.find(d=>d.id===c.dataset.id)));
+}
+$('#locate-me').onclick=()=>{
+  if(!navigator.geolocation){toast(t('locFailed'));return}
+  $('#loc-status').textContent=t('locating');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    myLoc={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    $('#loc-status').textContent='';
+    renderMap();renderList();
+  },()=>{$('#loc-status').textContent='';toast(t('locFailed'))},{timeout:10000});
+};
 function showDetail(d){
   if(!d)return;
   $('#detail-sheet').innerHTML=`
@@ -256,6 +369,7 @@ function showDetail(d){
       <div class="kv"><b>${t('vehicleType')}</b><span>${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</span></div>
       <div class="kv"><b>${t('settlement')}</b><span>${(d.settlements||[]).map(s=>`${s.amount} ${currency(d.country)}/${t(s.type)}`).join(' · ')}</span></div>
       <div class="kv"><b>${t('availableFrom')}</b><span>${dateRange(d)}</span></div>
+      ${driverDist(d)!=null?`<div class="kv"><b>📍</b><span>${fmtDist(driverDist(d))} ${t('away')}</span></div>`:''}
     </div>
     <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">${t('waChat')}</a>
     <button class="btn ghost" onclick="document.querySelector('#detail').classList.remove('open')">${t('close')}</button>`;
@@ -295,7 +409,52 @@ function onPubCountryChange(){
 }
 $('#pub-country').addEventListener('change',onPubCountryChange);
 $('#pub-country').addEventListener('input',onPubCountryChange);
+$('#pub-city').addEventListener('change',()=>{if(pubMap&&pubLat==null){const c=CITY_COORDS[$('#pub-city').value];if(c)pubMap.setView(c,11)}});
 
+function setPubLocation(lat,lng,pan=true){
+  pubLat=Math.round(lat*10000)/10000;pubLng=Math.round(lng*10000)/10000;
+  $('#pub-loc-status').textContent='📍 '+t('locationSet');
+  $('#pub-clear-location').classList.remove('hidden');
+  if(pubMap){
+    if(pubMarker)pubMarker.setLatLng([pubLat,pubLng]);
+    else{pubMarker=L.marker([pubLat,pubLng],{draggable:true}).addTo(pubMap);
+      pubMarker.on('dragend',()=>{const p=pubMarker.getLatLng();setPubLocation(p.lat,p.lng,false)});}
+    if(pan)pubMap.setView([pubLat,pubLng],Math.max(pubMap.getZoom(),12));
+  }
+}
+function clearPubLocation(){
+  pubLat=pubLng=null;
+  if(pubMarker){pubMarker.remove();pubMarker=null}
+  $('#pub-loc-status').textContent='';
+  $('#pub-clear-location').classList.add('hidden');
+}
+function ensurePubMap(){
+  if(pubMap||typeof L==='undefined')return;
+  const city=$('#pub-city').value;
+  pubMap=L.map('pub-map').setView(CITY_COORDS[city]||[24.7136,46.6753],11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(pubMap);
+  pubMap.on('click',e=>setPubLocation(e.latlng.lat,e.latlng.lng,false));
+  if(pubLat!=null)setPubLocation(pubLat,pubLng);
+}
+$('#pub-toggle-map').onclick=()=>{
+  const el=$('#pub-map');
+  el.classList.toggle('hidden');
+  if(!el.classList.contains('hidden')){
+    ensurePubMap();
+    setTimeout(()=>{if(pubMap){pubMap.invalidateSize();
+      if(pubLat==null){const c=CITY_COORDS[$('#pub-city').value];if(c)pubMap.setView(c,11)}}},60);
+    if(pubLat==null)$('#pub-loc-status').textContent=t('tapMapToPick');
+  }
+};
+$('#pub-use-location').onclick=()=>{
+  if(!navigator.geolocation){toast(t('locFailed'));return}
+  $('#pub-loc-status').textContent=t('locating');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    $('#pub-map').classList.remove('hidden');ensurePubMap();
+    setTimeout(()=>{if(pubMap)pubMap.invalidateSize();setPubLocation(pos.coords.latitude,pos.coords.longitude)},60);
+  },()=>{$('#pub-loc-status').textContent='';toast(t('locFailed'))},{timeout:10000});
+};
+$('#pub-clear-location').onclick=clearPubLocation;
 function compressImage(file){
   return new Promise(resolve=>{
     if(!file)return resolve('');
@@ -324,10 +483,11 @@ $('#pub-form').addEventListener('submit',async e=>{
     vehicleType:f.get('vehicleType'),vehicleModel:f.get('vehicleModel'),country,
     city:String(f.get('cityCustom')||'').trim()||f.get('city'),settlements,
     availableFrom:f.get('availableFrom'),availableTo:f.get('availableTo'),whatsapp:wa,
-    photo:await compressImage($('#pub-photo').files[0]),vehiclePhoto:await compressImage($('#pub-vphoto').files[0])};
+    photo:await compressImage($('#pub-photo').files[0]),vehiclePhoto:await compressImage($('#pub-vphoto').files[0]),
+    ...(pubLat!=null?{lat:pubLat,lng:pubLng}:{})};
   const res=await fetch('/api/drivers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data=await res.json();
-  if(res.ok){toast(data.status==='approved'?t('submittedLive'):t('submittedPending'));e.target.reset();fillPublish();await loadDrivers();showView('home');}
+  if(res.ok){toast(data.status==='approved'?t('submittedLive'):t('submittedPending'));e.target.reset();clearPubLocation();$('#pub-map').classList.add('hidden');fillPublish();await loadDrivers();showView('home');}
   else toast('Error: '+(data.error||res.status));
 });
 
@@ -373,13 +533,14 @@ $('#download-drivers').onclick=async()=>{
 
 function showView(v){
   ['home','publish','admin'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
-  document.querySelectorAll('#bottom-nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v&&!b.dataset.focusSearch));
+  document.querySelectorAll('#bottom-nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   if(v==='admin'&&adminPass)loadAdmin();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('#bottom-nav button').forEach(b=>b.onclick=()=>{
   showView(b.dataset.view);
-  if(b.dataset.focusSearch)$('#search').focus();
+  if(b.dataset.mapMode)setHomeMode('map');
+  else if(b.dataset.view==='home')setHomeMode('list');
 });
 $('#search').addEventListener('input',e=>{F.q=e.target.value;showView('home');renderList()});
 $('#f-nationality').onchange=e=>{F.nationality=e.target.value;renderList()};
@@ -395,6 +556,11 @@ function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
   $('#pub-title').textContent=t('pubTitle');$('#pub-submit').textContent=t('submit');
   $('#admin-title').textContent=t('adminTitle');$('#admin-login-btn').textContent=t('login');
+  $('#toggle-list').textContent=t('listView');$('#toggle-map').textContent=t('mapView');
+  $('#locate-me').textContent=t('locateMe');$('#map-privacy').textContent=t('mapPrivacy');
+  $('#pub-toggle-map').textContent=t('chooseOnMap');$('#pub-use-location').textContent=t('useMyLocation');
+  $('#pub-clear-location').textContent=t('clearLocation');
+  if(pubLat!=null)$('#pub-loc-status').textContent='📍 '+t('locationSet');
   $('#auto-label').textContent=t('autoApprove');$('#approve-all').textContent=t('approveAll');$('#download-drivers').textContent=t('downloadDrivers');
   renderLangs();renderFilters();renderList();fillPublish();
 }
