@@ -53,15 +53,27 @@ async function initDb() {
     }
     console.log('Seeded sample drivers');
   }
+  // backfill map coordinates for sample drivers seeded before map feature
+  for (const d of SAMPLE_DRIVERS) {
+    const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [d.id]);
+    if (!rows.length) continue;
+    try {
+      const cur = JSON.parse(rows[0].data);
+      if (typeof cur.lat !== 'number' || typeof cur.lng !== 'number') {
+        cur.lat = d.lat; cur.lng = d.lng;
+        await sql(`UPDATE drivers SET data=? WHERE id=?`, [JSON.stringify(cur), d.id]);
+      }
+    } catch {}
+  }
 }
 
 const SAMPLE_DRIVERS = [
-  { id: 'sample1', sample: true, name: 'Ahmed (示例)', nationality: 'Pakistan', age: 34, drivingYears: 10, country: 'SA', city: 'Riyadh', vehicleType: 'sedan', vehicleModel: 'Toyota Camry 2022', settlements: [{ type: 'daily', amount: 300 }, { type: 'monthly', amount: 6000 }], availableFrom: '2026-12-29', availableTo: '', whatsapp: '966500000000', photo: '', vehiclePhoto: '' },
-  { id: 'sample2', sample: true, name: 'Mohammed (示例)', nationality: 'India', age: 29, drivingYears: 6, country: 'SA', city: 'Jeddah', vehicleType: 'suv', vehicleModel: 'Toyota Fortuner 2021', settlements: [{ type: 'weekly', amount: 1800 }], availableFrom: '2026-12-29', availableTo: '2027-02-28', whatsapp: '966500000000', photo: '', vehiclePhoto: '' },
-  { id: 'sample3', sample: true, name: 'Khalid (示例)', nationality: 'Saudi Arabia', age: 41, drivingYears: 18, country: 'SA', city: 'Makkah', vehicleType: 'van', vehicleModel: 'Toyota Hiace 2020', settlements: [{ type: 'daily', amount: 400 }], availableFrom: '2026-12-30', availableTo: '', whatsapp: '966500000000', photo: '', vehiclePhoto: '' },
-  { id: 'sample4', sample: true, name: 'Imran (示例)', nationality: 'Pakistan', age: 31, drivingYears: 8, country: 'AE', city: 'Dubai', vehicleType: 'sedan', vehicleModel: 'Nissan Sunny 2023', settlements: [{ type: 'daily', amount: 250 }, { type: 'weekly', amount: 1500 }, { type: 'monthly', amount: 5000 }], availableFrom: '2026-12-29', availableTo: '', whatsapp: '971500000000', photo: '', vehiclePhoto: '' },
-  { id: 'sample5', sample: true, name: 'Rajesh (示例)', nationality: 'India', age: 38, drivingYears: 12, country: 'AE', city: 'Sharjah', vehicleType: 'pickup', vehicleModel: 'Toyota Hilux 2022', settlements: [{ type: 'monthly', amount: 5500 }], availableFrom: '2027-01-05', availableTo: '2027-04-05', whatsapp: '971500000000', photo: '', vehiclePhoto: '' },
-  { id: 'sample6', sample: true, name: 'Yusuf (示例)', nationality: 'Egypt', age: 27, drivingYears: 5, country: 'SA', city: 'Riyadh', vehicleType: 'sedan', vehicleModel: 'Hyundai Accent 2021', settlements: [{ type: 'daily', amount: 200 }], availableFrom: '2026-12-29', availableTo: '', whatsapp: '966500000000', photo: '', vehiclePhoto: '' },
+  { id: 'sample1', sample: true, name: 'Ahmed (示例)', nationality: 'Pakistan', age: 34, drivingYears: 10, country: 'SA', city: 'Riyadh', vehicleType: 'sedan', vehicleModel: 'Toyota Camry 2022', settlements: [{ type: 'daily', amount: 300 }, { type: 'monthly', amount: 6000 }], availableFrom: '2026-12-29', availableTo: '', whatsapp: '966500000000', lat: 24.7136, lng: 46.6753, photo: '', vehiclePhoto: '' },
+  { id: 'sample2', sample: true, name: 'Mohammed (示例)', nationality: 'India', age: 29, drivingYears: 6, country: 'SA', city: 'Jeddah', vehicleType: 'suv', vehicleModel: 'Toyota Fortuner 2021', settlements: [{ type: 'weekly', amount: 1800 }], availableFrom: '2026-12-29', availableTo: '2027-02-28', whatsapp: '966500000000', lat: 21.4858, lng: 39.1925, photo: '', vehiclePhoto: '' },
+  { id: 'sample3', sample: true, name: 'Khalid (示例)', nationality: 'Saudi Arabia', age: 41, drivingYears: 18, country: 'SA', city: 'Makkah', vehicleType: 'van', vehicleModel: 'Toyota Hiace 2020', settlements: [{ type: 'daily', amount: 400 }], availableFrom: '2026-12-30', availableTo: '', whatsapp: '966500000000', lat: 21.3891, lng: 39.8579, photo: '', vehiclePhoto: '' },
+  { id: 'sample4', sample: true, name: 'Imran (示例)', nationality: 'Pakistan', age: 31, drivingYears: 8, country: 'AE', city: 'Dubai', vehicleType: 'sedan', vehicleModel: 'Nissan Sunny 2023', settlements: [{ type: 'daily', amount: 250 }, { type: 'weekly', amount: 1500 }, { type: 'monthly', amount: 5000 }], availableFrom: '2026-12-29', availableTo: '', whatsapp: '971500000000', lat: 25.2048, lng: 55.2708, photo: '', vehiclePhoto: '' },
+  { id: 'sample5', sample: true, name: 'Rajesh (示例)', nationality: 'India', age: 38, drivingYears: 12, country: 'AE', city: 'Sharjah', vehicleType: 'pickup', vehicleModel: 'Toyota Hilux 2022', settlements: [{ type: 'monthly', amount: 5500 }], availableFrom: '2027-01-05', availableTo: '2027-04-05', whatsapp: '971500000000', lat: 25.3463, lng: 55.4209, photo: '', vehiclePhoto: '' },
+  { id: 'sample6', sample: true, name: 'Yusuf (示例)', nationality: 'Egypt', age: 27, drivingYears: 5, country: 'SA', city: 'Riyadh', vehicleType: 'sedan', vehicleModel: 'Hyundai Accent 2021', settlements: [{ type: 'daily', amount: 200 }], availableFrom: '2026-12-29', availableTo: '', whatsapp: '966500000000', lat: 24.7743, lng: 46.7386, photo: '', vehiclePhoto: '' },
 ];
 
 // ---------- helpers ----------
@@ -103,6 +115,12 @@ function validateDriver(b) {
     availableFrom: clean(b.availableFrom, 10), availableTo: clean(b.availableTo, 10),
     whatsapp: clean(b.whatsapp, 20).replace(/[^\d]/g, ''),
     photo: cleanPhoto(b.photo), vehiclePhoto: cleanPhoto(b.vehiclePhoto),
+    // optional map location the driver chose to share; rounded to ~11m for privacy
+    ...((Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng)) &&
+        Math.abs(Number(b.lat)) <= 90 && Math.abs(Number(b.lng)) <= 180 &&
+        !(Number(b.lat) === 0 && Number(b.lng) === 0))
+      ? { lat: Math.round(Number(b.lat) * 10000) / 10000, lng: Math.round(Number(b.lng) * 10000) / 10000 }
+      : {}),
   };
   if (!d.name || !d.country || !d.city || d.whatsapp.length < 8) return null;
   return d;
@@ -143,7 +161,7 @@ const server = http.createServer(async (req, res) => {
           if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
           return '"' + s.replace(/"/g, '""') + '"';
         };
-        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', '可工作开始日期', '可工作结束日期', 'WhatsApp', '状态', '发布时间'];
+        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', '可工作开始日期', '可工作结束日期', 'WhatsApp', '纬度', '经度', '状态', '发布时间'];
         const lines = [header.map(csvCell).join(',')];
         for (const r of rows) {
           let d = {};
@@ -158,7 +176,7 @@ const server = http.createServer(async (req, res) => {
             countryNames[d.country] ? `${countryNames[d.country]} (${d.country})` : (d.country || ''),
             d.city || '', vehicleNames[d.vehicleType] || d.vehicleType || '', d.vehicleModel || '',
             settleText, amt('daily'), amt('weekly'), amt('monthly'),
-            d.availableFrom || '', d.availableTo || '长期', d.whatsapp || '',
+            d.availableFrom || '', d.availableTo || '长期', d.whatsapp || '', d.lat ?? '', d.lng ?? '',
             r.status === 'pending' ? '待审核' : '已上架', createdText,
           ].map(csvCell).join(','));
         }
