@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DaDadriver</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Nastaliq Urdu",sans-serif;background:#eef3fb;color:#12233d;padding-bottom:76px}
+header{background:linear-gradient(160deg,#0a2a6b,#0b5ed7);color:#fff;padding:20px 16px 18px}
+header h1{font-size:28px;letter-spacing:.5px}
+header p{opacity:.9;font-size:14px;margin-top:6px;line-height:1.5}
+.langs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.langs button{border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:999px;padding:6px 16px;font-size:14px;cursor:pointer}
+.langs button.on{background:#fff;color:#0b3d91;font-weight:700}
+.search{margin-top:14px;width:100%;border:0;border-radius:999px;padding:13px 18px;font-size:15px}
+.trust{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;opacity:.95}
+.filters{padding:14px 16px 4px;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;border:1px solid #c9d8f2;background:#fff;color:#12233d;border-radius:999px;padding:8px 18px;font-size:14px;cursor:pointer}
+.chips button.on{background:#0b5ed7;color:#fff;border-color:#0b5ed7;font-weight:700}
+.selects{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+select,input[type=text],input[type=number],input[type=date],input[type=password],input[type=tel]{width:100%;border:1px solid #c9d8f2;border-radius:12px;padding:11px 12px;font-size:14px;background:#fff;color:#12233d}
+main{padding:10px 16px}
+h2.count{font-size:20px;margin:10px 0 12px}
+h2.count span{color:#5a6b85;font-size:15px;font-weight:400}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1100px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px rgba(10,42,107,.08);cursor:pointer}
+.card .vimg{width:100%;height:180px;object-fit:cover;background:#dbe7fa;display:block}
+.card .body{padding:14px 16px 16px}
+.row{display:flex;align-items:center;gap:12px}
+.avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#dbe7fa;flex:0 0 auto}
+.name{font-size:18px;font-weight:700}
+.sub{color:#5a6b85;font-size:13px;margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{background:#eef3fb;color:#0b3d91;border-radius:999px;padding:4px 10px;font-size:12.5px}
+.tag.pay{background:#e7f6ec;color:#137333;font-weight:600}
+.wa{display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;margin-top:14px;text-decoration:none;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #dde6f5;display:flex;z-index:20}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:13px;color:#5a6b85;cursor:pointer}
+nav button.on{color:#0b5ed7;font-weight:700}
+nav .ic{display:block;font-size:20px;margin-bottom:2px}
+nav .pub .ic{background:#0b5ed7;color:#fff;width:44px;height:30px;line-height:30px;border-radius:999px;margin:0 auto 2px}
+.modal{position:fixed;inset:0;background:rgba(6,20,45,.55);z-index:30;display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px}
+.sheet img.big{width:100%;height:220px;object-fit:cover;border-radius:14px;background:#dbe7fa}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef3fb;font-size:14.5px}
+.kv b{color:#5a6b85;font-weight:500}
+form label{display:block;font-size:13.5px;color:#33475f;margin:14px 0 6px;font-weight:600}
+form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.settle{display:flex;align-items:center;gap:10px;margin-top:8px}
+.settle label{margin:0;flex:0 0 90px}
+.settle input[type=number]{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:18px}
+.btn.blue{background:#0b5ed7;color:#fff}
+.btn.ghost{background:#eef3fb;color:#0b3d91}
+.btn.red{background:#fdecec;color:#c62828}
+.btn.small{padding:9px;font-size:14px;margin-top:8px}
+.empty{text-align:center;color:#5a6b85;padding:48px 0;font-size:15px}
+.admin-item{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(10,42,107,.06)}
+.switch{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+.switch input{width:22px;height:22px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#12233d;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;z-index:50;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>DaDadriver</h1>
+  <p id="tagline"></p>
+  <div class="langs" id="langs"></div>
+  <input class="search" id="search" type="text">
+  <div class="trust"><span id="trust1"></span><span id="trust2"></span><span id="trust3"></span></div>
+</header>
+
+<section id="view-home">
+  <div class="filters">
+    <div class="chips" id="f-country"></div>
+    <div class="chips" id="f-city"></div>
+    <div class="chips" id="f-settle"></div>
+    <div class="selects">
+      <select id="f-nationality"></select>
+      <select id="f-vehicle"></select>
+      <select id="f-years"></select>
+    </div>
+  </div>
+  <main>
+    <h2 class="count"><span id="list-title"></span> <span id="list-count"></span></h2>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty"></div>
+  </main>
+</section>
+
+<section id="view-publish" class="hidden"><main>
+  <h2 class="count" id="pub-title"></h2>
+  <form id="pub-form">
+    <label data-i18n="name"></label><input type="text" name="name" required maxlength="60">
+    <div class="two">
+      <div><label data-i18n="nationality"></label><select name="nationality" id="pub-nationality"></select></div>
+      <div><label data-i18n="age"></label><input type="number" name="age" min="16" max="80" required></div>
+    </div>
+    <div class="two">
+      <div><label data-i18n="drivingYears"></label><input type="number" name="drivingYears" min="0" max="60" required></div>
+      <div><label data-i18n="vehicleType"></label><select name="vehicleType" id="pub-vehicle"></select></div>
+    </div>
+    <label data-i18n="vehicleModel"></label><input type="text" name="vehicleModel" maxlength="80" placeholder="Toyota Camry 2022">
+    <div class="two">
+      <div><label data-i18n="country"></label><select name="country" id="pub-country"></select></div>
+      <div><label data-i18n="city"></label><select name="city" id="pub-city"></select></div>
+    </div>
+    <label data-i18n="cityCustom"></label><input type="text" name="cityCustom" maxlength="60">
+    <label data-i18n="settlement"></label>
+    <div id="pub-settlements"></div>
+    <div class="two">
+      <div><label data-i18n="availableFrom"></label><input type="date" name="availableFrom" required></div>
+      <div><label data-i18n="availableTo"></label><input type="date" name="availableTo"></div>
+    </div>
+    <label data-i18n="whatsapp"></label><input type="tel" name="whatsapp" required placeholder="05xxxxxxxx">
+    <label data-i18n="photo"></label><input type="file" id="pub-photo" accept="image/*">
+    <label data-i18n="vehiclePhoto"></label><input type="file" id="pub-vphoto" accept="image/*">
+    <button class="btn blue" type="submit" id="pub-submit"></button>
+  </form>
+</main></section>
+
+<section id="view-admin" class="hidden"><main>
+  <h2 class="count" id="admin-title"></h2>
+  <div id="admin-login">
+    <label data-i18n="adminPassword" style="font-size:13.5px;color:#33475f;font-weight:600"></label>
+    <input type="password" id="admin-pass" style="margin-top:6px">
+    <button class="btn blue" id="admin-login-btn"></button>
+  </div>
+  <div id="admin-panel" class="hidden">
+    <div class="switch"><span id="auto-label"></span><input type="checkbox" id="auto-toggle"></div>
+    <button class="btn ghost" id="approve-all" style="margin:0 0 14px"></button>
+    <div id="admin-list"></div>
+  </div>
+</main></section>
+
+<div class="modal" id="detail"><div class="sheet" id="detail-sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<nav id="bottom-nav">
+  <button data-view="home" class="on"><span class="ic">⌂</span><span data-i18n="navHome"></span></button>
+  <button data-view="home" data-focus-search="1"><span class="ic">⌕</span><span data-i18n="navFind"></span></button>
+  <button data-view="publish" class="pub"><span class="ic">+</span><span data-i18n="navPublish"></span></button>
+  <button data-view="admin"><span class="ic">◉</span><span data-i18n="navAdmin"></span></button>
+</nav>
+
+<script>
+const COUNTRIES = {
+  SA:{dial:'966',currency:{zh:'沙特里亚尔',en:'SAR',ar:'ريال',ur:'ریال'},name:{zh:'沙特',en:'Saudi Arabia',ar:'السعودية',ur:'سعودی عرب'},cities:['Riyadh','Jeddah','Makkah','Madinah','Dammam','Khobar','Jubail','Tabuk','Abha','Khamis Mushait','Buraidah','Hail','Taif','Yanbu','Najran','Jazan']},
+  AE:{dial:'971',currency:{zh:'迪拉姆',en:'AED',ar:'درهم',ur:'درہم'},name:{zh:'阿联酋',en:'UAE',ar:'الإمارات',ur:'متحدہ عرب امارات'},cities:['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Al Ain']},
+  QA:{dial:'974',currency:{zh:'卡塔尔里亚尔',en:'QAR',ar:'ريال قطري',ur:'قطری ریال'},name:{zh:'卡塔尔',en:'Qatar',ar:'قطر',ur:'قطر'},cities:['Doha','Al Rayyan','Al Wakrah','Lusail']},
+  KW:{dial:'965',currency:{zh:'科威特第纳尔',en:'KWD',ar:'دينار كويتي',ur:'کویتی دینار'},name:{zh:'科威特',en:'Kuwait',ar:'الكويت',ur:'کویت'},cities:['Kuwait City','Hawalli','Salmiya','Jahra','Ahmadi']},
+  BH:{dial:'973',currency:{zh:'巴林第纳尔',en:'BHD',ar:'دينار بحريني',ur:'بحرینی دینار'},name:{zh:'巴林',en:'Bahrain',ar:'البحرين',ur:'بحرین'},cities:['Manama','Riffa','Muharraq','Hamad Town']},
+  OM:{dial:'968',currency:{zh:'阿曼里亚尔',en:'OMR',ar:'ريال عماني',ur:'عمانی ریال'},name:{zh:'阿曼',en:'Oman',ar:'عمان',ur:'عمان'},cities:['Muscat','Salalah','Sohar','Nizwa']},
+  EG:{dial:'20',currency:{zh:'埃及镑',en:'EGP',ar:'جنيه مصري',ur:'مصری پاؤنڈ'},name:{zh:'埃及',en:'Egypt',ar:'مصر',ur:'مصر'},cities:['Cairo','Alexandria','Giza','Sharm El Sheikh','Hurghada']},
+  JO:{dial:'962',currency:{zh:'约旦第纳尔',en:'JOD',ar:'دينار أردني',ur:'اردنی دینار'},name:{zh:'约旦',en:'Jordan',ar:'الأردن',ur:'اردن'},cities:['Amman','Irbid','Zarqa','Aqaba']},
+};
+const CITY_ZH={'Riyadh':'利雅得','Jeddah':'吉达','Makkah':'麦加','Madinah':'麦地那','Dammam':'达曼','Khobar':'胡拜尔','Jubail':'朱拜勒','Tabuk':'塔布克','Abha':'艾卜哈','Khamis Mushait':'海米斯','Buraidah':'布赖代','Hail':'哈伊勒','Taif':'塔伊夫','Yanbu':'延布','Najran':'奈季兰','Jazan':'吉赞','Dubai':'迪拜','Abu Dhabi':'阿布扎比','Sharjah':'沙迦','Ajman':'阿治曼','Ras Al Khaimah':'哈伊马角','Fujairah':'富查伊拉','Al Ain':'艾因','Doha':'多哈','Kuwait City':'科威特城','Manama':'麦纳麦','Muscat':'马斯喀特','Cairo':'开罗','Amman':'安曼'};
+const NATIONALITIES=['Saudi Arabia','UAE','Egypt','Jordan','Pakistan','India','Bangladesh','Philippines','Indonesia','Yemen','Sudan','Nepal','Sri Lanka','China','Other'];
+const VEHICLES=['sedan','suv','van','pickup','truck','bus'];
+const I18N={
+zh:{tagline:'中东带车司机 · 短期用车 — 完全免费，WhatsApp 直接聊，不显示号码',search:'搜索城市、车型、司机名字…',trust1:'✓ 司机免费发布',trust2:'💬 点按钮直接 WhatsApp 对话',trust3:'🛡 页面不显示电话号码',allCountries:'全部国家',allCities:'全部城市',allSettle:'全部结算方式',daily:'日结',weekly:'周结',monthly:'月结',allNationality:'全部国籍',allVehicle:'全部车型',yearsAny:'驾龄不限',yearsPlus:'年以上驾龄',listTitle:'全部带车司机',driversUnit:'位',empty:'没有符合条件的司机，换个筛选试试',navHome:'首页',navFind:'找司机',navPublish:'发布',navAdmin:'我的/管理',pubTitle:'发布我的信息（免费）',name:'名字',nationality:'国籍',age:'年龄',drivingYears:'驾龄（年）',vehicleType:'车型',vehicleModel:'车辆型号',country:'国家',city:'城市',cityCustom:'城市不在列表里？在这里填',settlement:'期望结算方式（可多选，填金额）',availableFrom:'可工作开始日期',availableTo:'结束日期（长期可不填）',whatsapp:'WhatsApp 号码（页面不显示）',photo:'本人照片',vehiclePhoto:'车辆照片',submit:'提交发布',submittedPending:'提交成功！审核通过后上架',submittedLive:'提交成功！已直接上架',adminTitle:'管理审核',adminPassword:'管理密码',login:'进入管理',autoApprove:'自动审核通过（司机提交直接上架）',approveAll:'一键通过全部待审核',approve:'通过上架',del:'删除',pending:'待审核',approved:'已上架',sample:'示例',waChat:'WhatsApp 直接聊',yearsOld:'岁',driveYears:'年驾龄',from:'起',longTerm:'长期',close:'关闭',wrongPass:'密码不对',sedan:'轿车',suv:'SUV',van:'面包车',pickup:'皮卡',truck:'货车',bus:'巴士',amount:'金额'},
+en:{tagline:'Middle East drivers with cars · Short-term hire — completely free, chat on WhatsApp, number hidden',search:'Search city, vehicle, driver name…',trust1:'✓ Free for drivers',trust2:'💬 Tap to chat on WhatsApp',trust3:'🛡 Phone number never shown',allCountries:'All countries',allCities:'All cities',allSettle:'All payment types',daily:'Daily',weekly:'Weekly',monthly:'Monthly',allNationality:'All nationalities',allVehicle:'All vehicles',yearsAny:'Any experience',yearsPlus:'+ yrs driving',listTitle:'All drivers with cars',driversUnit:'drivers',empty:'No drivers match. Try different filters.',navHome:'Home',navFind:'Find driver',navPublish:'Post',navAdmin:'Mine/Admin',pubTitle:'Post my profile (free)',name:'Name',nationality:'Nationality',age:'Age',drivingYears:'Driving years',vehicleType:'Vehicle type',vehicleModel:'Vehicle model',country:'Country',city:'City',cityCustom:'City not listed? Type here',settlement:'Expected payment (multi-select, enter amount)',availableFrom:'Available from',availableTo:'Available to (blank = long term)',whatsapp:'WhatsApp number (never shown)',photo:'Your photo',vehiclePhoto:'Vehicle photo',submit:'Submit',submittedPending:'Submitted! It will appear after review.',submittedLive:'Submitted and live now!',adminTitle:'Admin review',adminPassword:'Admin password',login:'Enter admin',autoApprove:'Auto-approve (posts go live instantly)',approveAll:'Approve all pending',approve:'Approve',del:'Delete',pending:'Pending',approved:'Live',sample:'Sample',waChat:'Chat on WhatsApp',yearsOld:'yrs old',driveYears:'yrs driving',from:'from',longTerm:'long term',close:'Close',wrongPass:'Wrong password',sedan:'Sedan',suv:'SUV',van:'Van',pickup:'Pickup',truck:'Truck',bus:'Bus',amount:'Amount'},
+ar:{tagline:'سائقون مع سيارات في الشرق الأوسط · تأجير قصير الأجل — مجاناً بالكامل، تحدث عبر واتساب، الرقم مخفي',search:'ابحث عن مدينة أو سيارة أو اسم سائق…',trust1:'✓ النشر مجاني للسائقين',trust2:'💬 اضغط للمحادثة على واتساب',trust3:'🛡 الرقم لا يظهر أبداً',allCountries:'كل الدول',allCities:'كل المدن',allSettle:'كل طرق الدفع',daily:'يومي',weekly:'أسبوعي',monthly:'شهري',allNationality:'كل الجنسيات',allVehicle:'كل السيارات',yearsAny:'أي خبرة',yearsPlus:'+ سنوات قيادة',listTitle:'كل السائقين مع سيارات',driversUnit:'سائق',empty:'لا يوجد سائقون مطابقون. جرّب تصفية أخرى.',navHome:'الرئيسية',navFind:'ابحث عن سائق',navPublish:'انشر',navAdmin:'حسابي/الإدارة',pubTitle:'انشر معلوماتي (مجاناً)',name:'الاسم',nationality:'الجنسية',age:'العمر',drivingYears:'سنوات القيادة',vehicleType:'نوع السيارة',vehicleModel:'موديل السيارة',country:'الدولة',city:'المدينة',cityCustom:'المدينة غير موجودة؟ اكتبها هنا',settlement:'طريقة الدفع المتوقعة (اختيار متعدد مع المبلغ)',availableFrom:'متاح من تاريخ',availableTo:'إلى تاريخ (اتركه فارغاً للطويل الأجل)',whatsapp:'رقم واتساب (لا يظهر)',photo:'صورتك',vehiclePhoto:'صورة السيارة',submit:'إرسال',submittedPending:'تم الإرسال! سيظهر بعد المراجعة.',submittedLive:'تم الإرسال وهو منشور الآن!',adminTitle:'مراجعة الإدارة',adminPassword:'كلمة مرور الإدارة',login:'دخول الإدارة',autoApprove:'الموافقة التلقائية (النشر فوراً)',approveAll:'الموافقة على كل المعلقة',approve:'موافقة ونشر',del:'حذف',pending:'قيد المراجعة',approved:'منشور',sample:'مثال',waChat:'محادثة واتساب',yearsOld:'سنة',driveYears:'سنوات قيادة',from:'من',longTerm:'طويل الأجل',close:'إغلاق',wrongPass:'كلمة المرور غير صحيحة',sedan:'سيدان',suv:'دفع رباعي',van:'فان',pickup:'بيك أب',truck:'شاحنة',bus:'حافلة',amount:'المبلغ'},
+ur:{tagline:'مشرق وسطیٰ میں گاڑی سمیت ڈرائیور · قلیل مدتی — بالکل مفت، واٹس ایپ پر بات کریں، نمبر ظاہر نہیں ہوتا',search:'شہر، گاڑی یا ڈرائیور کا نام تلاش کریں…',trust1:'✓ ڈرائیوروں کے لیے مفت',trust2:'💬 واٹس ایپ پر بات کرنے کے لیے دبائیں',trust3:'🛡 فون نمبر کبھی ظاہر نہیں ہوتا',allCountries:'تمام ممالک',allCities:'تمام شہر',allSettle:'تمام ادائیگی کی اقسام',daily:'روزانہ',weekly:'ہفتہ وار',monthly:'ماہانہ',allNationality:'تمام قومیتیں',allVehicle:'تمام گاڑیاں',yearsAny:'کوئی بھی تجربہ',yearsPlus:'+ سال ڈرائیونگ',listTitle:'گاڑی سمیت تمام ڈرائیور',driversUnit:'ڈرائیور',empty:'کوئی ڈرائیور نہیں ملا۔ فلٹر بدلیں۔',navHome:'ہوم',navFind:'ڈرائیور تلاش کریں',navPublish:'شائع کریں',navAdmin:'میرا/انتظامیہ',pubTitle:'میری معلومات شائع کریں (مفت)',name:'نام',nationality:'قومیت',age:'عمر',drivingYears:'ڈرائیونگ کے سال',vehicleType:'گاڑی کی قسم',vehicleModel:'گاڑی کا ماڈل',country:'ملک',city:'شہر',cityCustom:'شہر فہرست میں نہیں؟ یہاں لکھیں',settlement:'متوقع ادائیگی (متعدد انتخاب، رقم لکھیں)',availableFrom:'دستیاب از تاریخ',availableTo:'تا تاریخ (طویل مدت کے لیے خالی چھوڑیں)',whatsapp:'واٹس ایپ نمبر (ظاہر نہیں ہوتا)',photo:'آپ کی تصویر',vehiclePhoto:'گاڑی کی تصویر',submit:'جمع کرائیں',submittedPending:'جمع ہو گیا! جائزے کے بعد ظاہر ہوگا۔',submittedLive:'جمع ہو گیا اور اب شائع ہے!',adminTitle:'انتظامی جائزہ',adminPassword:'انتظامی پاس ورڈ',login:'انتظامیہ میں داخل ہوں',autoApprove:'خودکار منظوری (فوراً شائع)',approveAll:'تمام زیر التوا منظور کریں',approve:'منظور کریں',del:'حذف کریں',pending:'زیر التوا',approved:'شائع شدہ',sample:'مثال',waChat:'واٹس ایپ پر بات کریں',yearsOld:'سال',driveYears:'سال ڈرائیونگ',from:'سے',longTerm:'طویل مدت',close:'بند کریں',wrongPass:'غلط پاس ورڈ',sedan:'سیڈان',suv:'ایس یو وی',van:'وین',pickup:'پک اپ',truck:'ٹرک',bus:'بس',amount:'رقم'},
+};
+let lang=localStorage.getItem('dadadriver-lang')||'zh';
+let drivers=[];
+const F={country:'',city:'',settle:'',nationality:'',vehicle:'',years:0,q:''};
+const $=s=>document.querySelector(s);
+const t=k=>I18N[lang][k]||k;
+const cityName=c=>lang==='zh'?(CITY_ZH[c]||c):c;
+const countryName=code=>COUNTRIES[code]?COUNTRIES[code].name[lang]:code;
+const currency=code=>COUNTRIES[code]?COUNTRIES[code].currency[lang]:'';
+const CAR_SVG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#dbe7fa"/><text x="320" y="205" font-size="120" text-anchor="middle">🚗</text></svg>');
+const AVATAR_SVG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#dbe7fa"/><text x="100" y="130" font-size="90" text-anchor="middle">👤</text></svg>');
+
+function toast(msg){const el=$('#toast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',3200)}
+function payTags(d){return (d.settlements||[]).map(s=>`<span class="tag pay">${s.amount} ${currency(d.country)}/${t(s.type)}</span>`).join('')}
+function dateRange(d){if(!d.availableFrom)return'';return `${d.availableFrom} ${t('from')} → ${d.availableTo||t('longTerm')}`}
+function waLink(d){return `https://wa.me/${d.whatsapp}?text=${encodeURIComponent('Hello, I saw your profile on DaDadriver.')}`}
+
+function renderLangs(){
+  $('#langs').innerHTML=[['zh','中文'],['en','English'],['ar','العربية'],['ur','اردو']].map(([k,label])=>`<button data-lang="${k}" class="${k===lang?'on':''}">${label}</button>`).join('');
+  document.querySelectorAll('#langs button').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;localStorage.setItem('dadadriver-lang',lang);applyLang()});
+}
+function chips(el,items,current,onPick){
+  el.innerHTML=items.map(([v,label])=>`<button data-v="${v}" class="${v===current?'on':''}">${label}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>onPick(b.dataset.v));
+}
+function renderFilters(){
+  chips($('#f-country'),[['',t('allCountries')],...Object.keys(COUNTRIES).map(c=>[c,countryName(c)])],F.country,v=>{F.country=v;F.city='';renderFilters();renderList()});
+  const cities=F.country?COUNTRIES[F.country].cities:[...new Set(drivers.map(d=>d.city))];
+  chips($('#f-city'),[['',t('allCities')],...cities.map(c=>[c,cityName(c)])],F.city,v=>{F.city=v;renderFilters();renderList()});
+  chips($('#f-settle'),[['',t('allSettle')],['daily',t('daily')],['weekly',t('weekly')],['monthly',t('monthly')]],F.settle,v=>{F.settle=v;renderFilters();renderList()});
+  $('#f-nationality').innerHTML=`<option value="">${t('allNationality')}</option>`+NATIONALITIES.map(n=>`<option ${n===F.nationality?'selected':''}>${n}</option>`).join('');
+  $('#f-vehicle').innerHTML=`<option value="">${t('allVehicle')}</option>`+VEHICLES.map(v=>`<option value="${v}" ${v===F.vehicle?'selected':''}>${t(v)}</option>`).join('');
+  $('#f-years').innerHTML=`<option value="0">${t('yearsAny')}</option>`+[3,5,10,15].map(y=>`<option value="${y}" ${y===F.years?'selected':''}>${y}${t('yearsPlus')}</option>`).join('');
+}
+function filtered(){
+  return drivers.filter(d=>
+    (!F.country||d.country===F.country)&&(!F.city||d.city===F.city)&&
+    (!F.settle||(d.settlements||[]).some(s=>s.type===F.settle))&&
+    (!F.nationality||d.nationality===F.nationality)&&(!F.vehicle||d.vehicleType===F.vehicle)&&
+    (d.drivingYears>=F.years)&&
+    (!F.q||JSON.stringify(d).toLowerCase().includes(F.q.toLowerCase())));
+}
+function renderList(){
+  const list=filtered();
+  $('#list-title').textContent=t('listTitle');
+  $('#list-count').textContent=`${list.length} ${t('driversUnit')}`;
+  $('#empty').textContent=t('empty');$('#empty').classList.toggle('hidden',list.length>0);
+  $('#grid').innerHTML=list.map(d=>`
+   <article class="card" data-id="${d.id}">
+     <img class="vimg" src="${d.vehiclePhoto||CAR_SVG}" alt="">
+     <div class="body">
+       <div class="row"><img class="avatar" src="${d.photo||AVATAR_SVG}" alt="">
+         <div><div class="name">${esc(d.name)}${d.sample?` <span class="tag">${t('sample')}</span>`:''}</div>
+         <div class="sub">${cityName(d.city)} · ${countryName(d.country)}</div></div></div>
+       <div class="tags"><span class="tag">${esc(d.nationality)}</span><span class="tag">${d.age} ${t('yearsOld')}</span><span class="tag">${d.drivingYears} ${t('driveYears')}</span><span class="tag">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</span>${payTags(d)}</div>
+       <div class="sub" style="margin-top:8px">${dateRange(d)}</div>
+       <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t('waChat')}</a>
+     </div>
+   </article>`).join('');
+  document.querySelectorAll('.card').forEach(c=>c.onclick=()=>showDetail(drivers.find(d=>d.id===c.dataset.id)));
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showDetail(d){
+  if(!d)return;
+  $('#detail-sheet').innerHTML=`
+    <img class="big" src="${d.vehiclePhoto||CAR_SVG}" alt="">
+    <div class="row" style="margin-top:14px"><img class="avatar" src="${d.photo||AVATAR_SVG}" alt="">
+      <div><div class="name">${esc(d.name)}${d.sample?` <span class="tag">${t('sample')}</span>`:''}</div>
+      <div class="sub">${cityName(d.city)} · ${countryName(d.country)}</div></div></div>
+    <div style="margin-top:12px">
+      <div class="kv"><b>${t('nationality')}</b><span>${esc(d.nationality)}</span></div>
+      <div class="kv"><b>${t('age')}</b><span>${d.age} ${t('yearsOld')}</span></div>
+      <div class="kv"><b>${t('drivingYears')}</b><span>${d.drivingYears} ${t('driveYears')}</span></div>
+      <div class="kv"><b>${t('vehicleType')}</b><span>${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</span></div>
+      <div class="kv"><b>${t('settlement')}</b><span>${(d.settlements||[]).map(s=>`${s.amount} ${currency(d.country)}/${t(s.type)}`).join(' · ')}</span></div>
+      <div class="kv"><b>${t('availableFrom')}</b><span>${dateRange(d)}</span></div>
+    </div>
+    <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">${t('waChat')}</a>
+    <button class="btn ghost" onclick="document.querySelector('#detail').classList.remove('open')">${t('close')}</button>`;
+  $('#detail').classList.add('open');
+}
+$('#detail').addEventListener('click',e=>{if(e.target.id==='detail')e.target.classList.remove('open')});
+
+function fillPublish(){
+  $('#pub-nationality').innerHTML=NATIONALITIES.map(n=>`<option>${n}</option>`).join('');
+  $('#pub-vehicle').innerHTML=VEHICLES.map(v=>`<option value="${v}">${t(v)}</option>`).join('');
+  $('#pub-country').innerHTML=Object.keys(COUNTRIES).map(c=>`<option value="${c}">${countryName(c)}</option>`).join('');
+  fillPubCities();
+  $('#pub-settlements').innerHTML=['daily','weekly','monthly'].map(s=>`
+    <div class="settle"><label><input type="checkbox" data-settle="${s}"> ${t(s)}</label>
+    <input type="number" data-amount="${s}" min="1" placeholder="${t('amount')} (${currency($('#pub-country').value)})"></div>`).join('');
+}
+function fillPubCities(){
+  const c=$('#pub-country').value||'SA';
+  $('#pub-city').innerHTML=COUNTRIES[c].cities.map(x=>`<option value="${x}">${cityName(x)}</option>`).join('');
+}
+$('#pub-country').addEventListener('change',()=>{fillPubCities();fillPublishKeep()});
+function fillPublishKeep(){document.querySelectorAll('[data-amount]').forEach(i=>i.placeholder=`${t('amount')} (${currency($('#pub-country').value)})`)}
+
+function compressImage(file){
+  return new Promise(resolve=>{
+    if(!file)return resolve('');
+    const img=new Image();
+    img.onload=()=>{
+      const scale=Math.min(1,900/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=img.width*scale;cv.height=img.height*scale;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      resolve(cv.toDataURL('image/jpeg',0.72));
+    };
+    img.onerror=()=>resolve('');
+    img.src=URL.createObjectURL(file);
+  });
+}
+$('#pub-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const country=f.get('country');
+  let wa=String(f.get('whatsapp')).replace(/[^\d]/g,'');
+  if(wa.startsWith('0'))wa=COUNTRIES[country].dial+wa.slice(1);
+  const settlements=['daily','weekly','monthly']
+    .filter(s=>document.querySelector(`[data-settle="${s}"]`).checked)
+    .map(s=>({type:s,amount:Number(document.querySelector(`[data-amount="${s}"]`).value)}))
+    .filter(s=>s.amount>0);
+  const body={name:f.get('name'),nationality:f.get('nationality'),age:f.get('age'),drivingYears:f.get('drivingYears'),
+    vehicleType:f.get('vehicleType'),vehicleModel:f.get('vehicleModel'),country,
+    city:String(f.get('cityCustom')||'').trim()||f.get('city'),settlements,
+    availableFrom:f.get('availableFrom'),availableTo:f.get('availableTo'),whatsapp:wa,
+    photo:await compressImage($('#pub-photo').files[0]),vehiclePhoto:await compressImage($('#pub-vphoto').files[0])};
+  const res=await fetch('/api/drivers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(res.ok){toast(data.status==='approved'?t('submittedLive'):t('submittedPending'));e.target.reset();fillPublish();await loadDrivers();showView('home');}
+  else toast('Error: '+(data.error||res.status));
+});
+
+// admin
+let adminPass=sessionStorage.getItem('dadadriver-admin')||'';
+async function adminFetch(path,opts={}){
+  return fetch(path,{...opts,headers:{'Content-Type':'application/json','x-admin-password':adminPass,...(opts.headers||{})}});
+}
+async function loadAdmin(){
+  const res=await adminFetch('/api/admin/drivers');
+  if(!res.ok){toast(t('wrongPass'));return false}
+  const data=await res.json();
+  $('#admin-login').classList.add('hidden');$('#admin-panel').classList.remove('hidden');
+  $('#auto-toggle').checked=data.autoApprove;
+  $('#admin-list').innerHTML=data.drivers.map(d=>`
+    <div class="admin-item">
+      <div class="name">${esc(d.name)} <span class="tag">${d.status==='pending'?t('pending'):t('approved')}</span>${d.sample?` <span class="tag">${t('sample')}</span>`:''}</div>
+      <div class="sub">${cityName(d.city)} · ${countryName(d.country)} · ${esc(d.nationality)} · ${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</div>
+      <div class="tags">${payTags(d)}</div>
+      ${d.status==='pending'?`<button class="btn blue small" data-approve="${d.id}">${t('approve')}</button>`:''}
+      <button class="btn red small" data-delete="${d.id}">${t('del')}</button>
+    </div>`).join('');
+  document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/approve/'+encodeURIComponent(b.dataset.approve),{method:'POST'});loadAdmin();loadDrivers()});
+  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/delete/'+encodeURIComponent(b.dataset.delete),{method:'POST'});loadAdmin();loadDrivers()});
+  return true;
+}
+$('#admin-login-btn').onclick=async()=>{
+  adminPass=$('#admin-pass').value;
+  if(await loadAdmin())sessionStorage.setItem('dadadriver-admin',adminPass);
+};
+$('#auto-toggle').onchange=async e=>{await adminFetch('/api/admin/settings',{method:'POST',body:JSON.stringify({autoApprove:e.target.checked})})};
+$('#approve-all').onclick=async()=>{await adminFetch('/api/admin/approve-all',{method:'POST'});loadAdmin();loadDrivers()};
+
+function showView(v){
+  ['home','publish','admin'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
+  document.querySelectorAll('#bottom-nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v&&!b.dataset.focusSearch));
+  if(v==='admin'&&adminPass)loadAdmin();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('#bottom-nav button').forEach(b=>b.onclick=()=>{
+  showView(b.dataset.view);
+  if(b.dataset.focusSearch)$('#search').focus();
+});
+$('#search').addEventListener('input',e=>{F.q=e.target.value;showView('home');renderList()});
+$('#f-nationality').onchange=e=>{F.nationality=e.target.value;renderList()};
+$('#f-vehicle').onchange=e=>{F.vehicle=e.target.value;renderList()};
+$('#f-years').onchange=e=>{F.years=Number(e.target.value);renderList()};
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=(lang==='ar'||lang==='ur')?'rtl':'ltr';
+  $('#tagline').textContent=t('tagline');
+  $('#search').placeholder=t('search');
+  $('#trust1').textContent=t('trust1');$('#trust2').textContent=t('trust2');$('#trust3').textContent=t('trust3');
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  $('#pub-title').textContent=t('pubTitle');$('#pub-submit').textContent=t('submit');
+  $('#admin-title').textContent=t('adminTitle');$('#admin-login-btn').textContent=t('login');
+  $('#auto-label').textContent=t('autoApprove');$('#approve-all').textContent=t('approveAll');
+  renderLangs();renderFilters();renderList();fillPublish();
+}
+async function loadDrivers(){
+  const res=await fetch('/api/drivers');
+  drivers=(await res.json()).drivers||[];
+  renderFilters();renderList();
+}
+applyLang();
+loadDrivers();
+</script>
+</body>
+</html>
