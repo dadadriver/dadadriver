@@ -112,14 +112,14 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       <div><label data-i18n="country"></label><select name="country" id="pub-country"></select></div>
       <div><label data-i18n="city"></label><select name="city" id="pub-city"></select></div>
     </div>
-    <label data-i18n="cityCustom"></label><input type="text" name="cityCustom" maxlength="60">
+    <label data-i18n="cityCustom"></label><input type="text" name="cityCustom" id="pub-city-custom" maxlength="60">
     <label data-i18n="settlement"></label>
     <div id="pub-settlements"></div>
     <div class="two">
       <div><label data-i18n="availableFrom"></label><input type="date" name="availableFrom" required></div>
       <div><label data-i18n="availableTo"></label><input type="date" name="availableTo"></div>
     </div>
-    <label data-i18n="whatsapp"></label><input type="tel" name="whatsapp" required placeholder="05xxxxxxxx">
+    <label data-i18n="whatsapp"></label><input type="tel" name="whatsapp" id="pub-whatsapp" required placeholder="+966 5xxxxxxxx">
     <label data-i18n="photo"></label><input type="file" id="pub-photo" accept="image/*">
     <label data-i18n="vehiclePhoto"></label><input type="file" id="pub-vphoto" accept="image/*">
     <button class="btn blue" type="submit" id="pub-submit"></button>
@@ -162,7 +162,15 @@ const COUNTRIES = {
   EG:{dial:'20',currency:{zh:'埃及镑',en:'EGP',ar:'جنيه مصري',ur:'مصری پاؤنڈ'},name:{zh:'埃及',en:'Egypt',ar:'مصر',ur:'مصر'},cities:['Cairo','Alexandria','Giza','Sharm El Sheikh','Hurghada']},
   JO:{dial:'962',currency:{zh:'约旦第纳尔',en:'JOD',ar:'دينار أردني',ur:'اردنی دینار'},name:{zh:'约旦',en:'Jordan',ar:'الأردن',ur:'اردن'},cities:['Amman','Irbid','Zarqa','Aqaba']},
 };
-const CITY_ZH={'Riyadh':'利雅得','Jeddah':'吉达','Makkah':'麦加','Madinah':'麦地那','Dammam':'达曼','Khobar':'胡拜尔','Jubail':'朱拜勒','Tabuk':'塔布克','Abha':'艾卜哈','Khamis Mushait':'海米斯','Buraidah':'布赖代','Hail':'哈伊勒','Taif':'塔伊夫','Yanbu':'延布','Najran':'奈季兰','Jazan':'吉赞','Dubai':'迪拜','Abu Dhabi':'阿布扎比','Sharjah':'沙迦','Ajman':'阿治曼','Ras Al Khaimah':'哈伊马角','Fujairah':'富查伊拉','Al Ain':'艾因','Doha':'多哈','Kuwait City':'科威特城','Manama':'麦纳麦','Muscat':'马斯喀特','Cairo':'开罗','Amman':'安曼'};
+const CITY_I18N={
+'Riyadh':{zh:'利雅得',ar:'الرياض',ur:'ریاض'},'Jeddah':{zh:'吉达',ar:'جدة',ur:'جدہ'},'Makkah':{zh:'麦加',ar:'مكة المكرمة',ur:'مکہ'},'Madinah':{zh:'麦地那',ar:'المدينة المنورة',ur:'مدینہ'},'Dammam':{zh:'达曼',ar:'الدمام',ur:'دمام'},'Khobar':{zh:'胡拜尔',ar:'الخبر',ur:'الخبر'},'Jubail':{zh:'朱拜勒',ar:'الجبيل',ur:'جبیل'},'Tabuk':{zh:'塔布克',ar:'تبوك',ur:'تبوک'},'Abha':{zh:'艾卜哈',ar:'أبها',ur:'ابہا'},'Khamis Mushait':{zh:'海米斯',ar:'خميس مشيط',ur:'خمیس مشیط'},'Buraidah':{zh:'布赖代',ar:'بريدة',ur:'بریدہ'},'Hail':{zh:'哈伊勒',ar:'حائل',ur:'حائل'},'Taif':{zh:'塔伊夫',ar:'الطائف',ur:'طائف'},'Yanbu':{zh:'延布',ar:'ينبع',ur:'ینبع'},'Najran':{zh:'奈季兰',ar:'نجران',ur:'نجران'},'Jazan':{zh:'吉赞',ar:'جازان',ur:'جازان'},
+'Dubai':{zh:'迪拜',ar:'دبي',ur:'دبئی'},'Abu Dhabi':{zh:'阿布扎比',ar:'أبوظبي',ur:'ابوظہبی'},'Sharjah':{zh:'沙迦',ar:'الشارقة',ur:'شارجہ'},'Ajman':{zh:'阿治曼',ar:'عجمان',ur:'عجمان'},'Ras Al Khaimah':{zh:'哈伊马角',ar:'رأس الخيمة',ur:'راس الخیمہ'},'Fujairah':{zh:'富查伊拉',ar:'الفجيرة',ur:'فجیرہ'},'Al Ain':{zh:'艾因',ar:'العين',ur:'العین'},
+'Doha':{zh:'多哈',ar:'الدوحة',ur:'دوحہ'},'Al Rayyan':{zh:'赖扬',ar:'الريان',ur:'الریان'},'Al Wakrah':{zh:'沃克拉',ar:'الوكرة',ur:'الوکرہ'},'Lusail':{zh:'卢赛尔',ar:'لوسيل',ur:'لوسیل'},
+'Kuwait City':{zh:'科威特城',ar:'مدينة الكويت',ur:'کویت سٹی'},'Hawalli':{zh:'哈瓦利',ar:'حولي',ur:'حولی'},'Salmiya':{zh:'萨勒米耶',ar:'السالمية',ur:'سالمیہ'},'Jahra':{zh:'杰赫拉',ar:'الجهراء',ur:'جہرا'},'Ahmadi':{zh:'艾哈迈迪',ar:'الأحمدي',ur:'احمدی'},
+'Manama':{zh:'麦纳麦',ar:'المنامة',ur:'منامہ'},'Riffa':{zh:'里法',ar:'الرفاع',ur:'رفاع'},'Muharraq':{zh:'穆哈拉克',ar:'المحرق',ur:'محرق'},'Hamad Town':{zh:'哈马德城',ar:'مدينة حمد',ur:'حمد ٹاؤن'},
+'Muscat':{zh:'马斯喀特',ar:'مسقط',ur:'مسقط'},'Salalah':{zh:'塞拉莱',ar:'صلالة',ur:'صلالہ'},'Sohar':{zh:'苏哈尔',ar:'صحار',ur:'صحار'},'Nizwa':{zh:'尼兹瓦',ar:'نزوى',ur:'نزوی'},
+'Cairo':{zh:'开罗',ar:'القاهرة',ur:'قاہرہ'},'Alexandria':{zh:'亚历山大',ar:'الإسكندرية',ur:'اسکندریہ'},'Giza':{zh:'吉萨',ar:'الجيزة',ur:'گیزا'},'Sharm El Sheikh':{zh:'沙姆沙伊赫',ar:'شرم الشيخ',ur:'شرم الشیخ'},'Hurghada':{zh:'胡尔加达',ar:'الغردقة',ur:'غردقہ'},
+'Amman':{zh:'安曼',ar:'عمّان',ur:'عمان'},'Irbid':{zh:'伊尔比德',ar:'إربد',ur:'اربد'},'Zarqa':{zh:'扎尔卡',ar:'الزرقاء',ur:'زرقا'},'Aqaba':{zh:'亚喀巴',ar:'العقبة',ur:'عقبہ'}};
 const NATIONALITIES=['Saudi Arabia','UAE','Egypt','Jordan','Pakistan','India','Bangladesh','Philippines','Indonesia','Yemen','Sudan','Nepal','Sri Lanka','China','Other'];
 const VEHICLES=['sedan','suv','van','pickup','truck','bus'];
 const I18N={
@@ -176,7 +184,7 @@ let drivers=[];
 const F={country:'',city:'',settle:'',nationality:'',vehicle:'',years:0,q:''};
 const $=s=>document.querySelector(s);
 const t=k=>I18N[lang][k]||k;
-const cityName=c=>lang==='zh'?(CITY_ZH[c]||c):c;
+const cityName=c=>(CITY_I18N[c]&&CITY_I18N[c][lang])||c;
 const countryName=code=>COUNTRIES[code]?COUNTRIES[code].name[lang]:code;
 const currency=code=>COUNTRIES[code]?COUNTRIES[code].currency[lang]:'';
 const CAR_SVG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#dbe7fa"/><text x="320" y="205" font-size="120" text-anchor="middle">🚗</text></svg>');
@@ -197,7 +205,7 @@ function chips(el,items,current,onPick){
 }
 function renderFilters(){
   chips($('#f-country'),[['',t('allCountries')],...Object.keys(COUNTRIES).map(c=>[c,countryName(c)])],F.country,v=>{F.country=v;F.city='';renderFilters();renderList()});
-  const cities=F.country?COUNTRIES[F.country].cities:[...new Set(drivers.map(d=>d.city))];
+  const cities=F.country?COUNTRIES[F.country].cities:Object.values(COUNTRIES).flatMap(c=>c.cities);
   chips($('#f-city'),[['',t('allCities')],...cities.map(c=>[c,cityName(c)])],F.city,v=>{F.city=v;renderFilters();renderList()});
   chips($('#f-settle'),[['',t('allSettle')],['daily',t('daily')],['weekly',t('weekly')],['monthly',t('monthly')]],F.settle,v=>{F.settle=v;renderFilters();renderList()});
   $('#f-nationality').innerHTML=`<option value="">${t('allNationality')}</option>`+NATIONALITIES.map(n=>`<option ${n===F.nationality?'selected':''}>${n}</option>`).join('');
@@ -254,20 +262,37 @@ function showDetail(d){
 $('#detail').addEventListener('click',e=>{if(e.target.id==='detail')e.target.classList.remove('open')});
 
 function fillPublish(){
-  $('#pub-nationality').innerHTML=NATIONALITIES.map(n=>`<option>${n}</option>`).join('');
-  $('#pub-vehicle').innerHTML=VEHICLES.map(v=>`<option value="${v}">${t(v)}</option>`).join('');
-  $('#pub-country').innerHTML=Object.keys(COUNTRIES).map(c=>`<option value="${c}">${countryName(c)}</option>`).join('');
-  fillPubCities();
+  const prevNat=$('#pub-nationality').value,prevVeh=$('#pub-vehicle').value;
+  const prevCountry=$('#pub-country').value,prevCity=$('#pub-city').value;
+  const prevSettle={};
+  document.querySelectorAll('[data-settle]').forEach(cb=>{prevSettle[cb.dataset.settle]={checked:cb.checked,amount:document.querySelector(`[data-amount="${cb.dataset.settle}"]`).value}});
+  $('#pub-nationality').innerHTML=NATIONALITIES.map(n=>`<option ${n===prevNat?'selected':''}>${n}</option>`).join('');
+  $('#pub-vehicle').innerHTML=VEHICLES.map(v=>`<option value="${v}" ${v===prevVeh?'selected':''}>${t(v)}</option>`).join('');
+  $('#pub-country').innerHTML=Object.keys(COUNTRIES).map(c=>`<option value="${c}" ${c===prevCountry?'selected':''}>${countryName(c)}</option>`).join('');
+  fillPubCities(prevCity);
   $('#pub-settlements').innerHTML=['daily','weekly','monthly'].map(s=>`
-    <div class="settle"><label><input type="checkbox" data-settle="${s}"> ${t(s)}</label>
-    <input type="number" data-amount="${s}" min="1" placeholder="${t('amount')} (${currency($('#pub-country').value)})"></div>`).join('');
+    <div class="settle"><label><input type="checkbox" data-settle="${s}" ${prevSettle[s]&&prevSettle[s].checked?'checked':''}> ${t(s)}</label>
+    <input type="number" data-amount="${s}" min="1" value="${prevSettle[s]?prevSettle[s].amount:''}" placeholder="${t('amount')} (${currency($('#pub-country').value)})"></div>`).join('');
+  updatePubCountryHints();
 }
-function fillPubCities(){
+function fillPubCities(keepCity){
   const c=$('#pub-country').value||'SA';
-  $('#pub-city').innerHTML=COUNTRIES[c].cities.map(x=>`<option value="${x}">${cityName(x)}</option>`).join('');
+  const cities=COUNTRIES[c].cities;
+  $('#pub-city').innerHTML=cities.map(x=>`<option value="${x}" ${x===keepCity?'selected':''}>${cityName(x)}</option>`).join('');
+  if(!cities.includes(keepCity))$('#pub-city').value=cities[0];
 }
-$('#pub-country').addEventListener('change',()=>{fillPubCities();fillPublishKeep()});
-function fillPublishKeep(){document.querySelectorAll('[data-amount]').forEach(i=>i.placeholder=`${t('amount')} (${currency($('#pub-country').value)})`)}
+function updatePubCountryHints(){
+  const c=$('#pub-country').value||'SA';
+  document.querySelectorAll('[data-amount]').forEach(i=>i.placeholder=`${t('amount')} (${currency(c)})`);
+  $('#pub-whatsapp').placeholder='+'+COUNTRIES[c].dial+' ...';
+}
+function onPubCountryChange(){
+  fillPubCities();               // city list follows country, resets to its first city
+  $('#pub-city-custom').value=''; // drop hand-typed city from previous country
+  updatePubCountryHints();        // currency + WhatsApp dial code follow country
+}
+$('#pub-country').addEventListener('change',onPubCountryChange);
+$('#pub-country').addEventListener('input',onPubCountryChange);
 
 function compressImage(file){
   return new Promise(resolve=>{
