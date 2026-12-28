@@ -14,7 +14,9 @@ header h1{font-size:28px;letter-spacing:.5px}
 .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .biz{flex:0 0 auto;background:#25d366;color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:8px 16px;text-decoration:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 header p{opacity:.9;font-size:14px;margin-top:6px;line-height:1.5}
-.langs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.lang-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.langs{display:flex;gap:8px;flex-wrap:wrap}
+.home-country{width:auto;flex:0 0 auto;margin-inline-start:auto;border:1.5px solid rgba(255,255,255,.7);background:#fff;color:#0b3d91;font-weight:700;border-radius:999px;padding:6px 30px 6px 16px;font-size:14px;cursor:pointer}
 .langs button{border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:999px;padding:6px 16px;font-size:14px;cursor:pointer}
 .langs button.on{background:#fff;color:#0b3d91;font-weight:700}
 .search{margin-top:14px;width:100%;border:0;border-radius:999px;padding:13px 18px;font-size:15px}
@@ -89,14 +91,13 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 <header>
   <div class="title-row"><h1>DaDadriver</h1><a class="biz" id="biz-link" href="https://wa.me/966535001789" target="_blank" rel="noopener" data-i18n="business">商务合作</a></div>
   <p id="tagline"></p>
-  <div class="langs" id="langs"></div>
+  <div class="lang-row"><div class="langs" id="langs"></div><select class="home-country" id="home-country" aria-label="Country"></select></div>
   <input class="search" id="search" type="text">
   <div class="trust"><span id="trust1"></span><span id="trust2"></span><span id="trust3"></span></div>
 </header>
 
 <section id="view-home">
   <div class="filters">
-    <div class="chips" id="f-country"></div>
     <div class="chips" id="f-city"></div>
     <div class="chips" id="f-settle"></div>
     <div class="selects">
@@ -224,7 +225,7 @@ ur:{navMap:'نقشہ',listView:'☰ فہرست',mapView:'🗺 نقشہ',locateMe
 };
 let lang=localStorage.getItem('dadadriver-lang')||'zh';
 let drivers=[];
-const F={country:'',city:'',settle:'',nationality:'',vehicle:'',years:0,q:''};
+const F={country:'SA',city:'',settle:'',nationality:'',vehicle:'',years:0,q:''};
 const $=s=>document.querySelector(s);
 const t=k=>I18N[lang][k]||k;
 const cityName=c=>(CITY_I18N[c]&&CITY_I18N[c][lang])||c;
@@ -254,7 +255,8 @@ function chips(el,items,current,onPick){
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>onPick(b.dataset.v));
 }
 function renderFilters(){
-  chips($('#f-country'),[['',t('allCountries')],...Object.keys(COUNTRIES).map(c=>[c,countryName(c)])],F.country,v=>{F.country=v;F.city='';renderFilters();renderList()});
+  $('#home-country').innerHTML=`<option value="" ${F.country===''?'selected':''}>${t('allCountries')}</option>`+Object.keys(COUNTRIES).map(c=>`<option value="${c}" ${c===F.country?'selected':''}>${countryName(c)}</option>`).join('');
+  $('#home-country').onchange=e=>{F.country=e.target.value;F.city='';renderFilters();renderList()};
   const cities=F.country?COUNTRIES[F.country].cities:Object.values(COUNTRIES).flatMap(c=>c.cities);
   chips($('#f-city'),[['',t('allCities')],...cities.map(c=>[c,cityName(c)])],F.city,v=>{F.city=v;renderFilters();renderList()});
   chips($('#f-settle'),[['',t('allSettle')],['daily',t('daily')],['weekly',t('weekly')],['monthly',t('monthly')]],F.settle,v=>{F.settle=v;renderFilters();renderList()});
