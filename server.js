@@ -133,6 +133,43 @@ const server = http.createServer(async (req, res) => {
         const rows = await sql(`SELECT id,status,data,created_at FROM drivers ORDER BY created_at DESC`);
         return sendJson(res, 200, { drivers: rows.map(r => ({ ...JSON.parse(r.data), status: r.status })), autoApprove: (await getSetting('autoApprove', '0')) === '1' });
       }
+      if (p === '/api/admin/export.csv' && req.method === 'GET') {
+        const rows = await sql(`SELECT id,status,data,created_at FROM drivers ORDER BY created_at DESC`);
+        const countryNames = { SA: '沙特', AE: '阿联酋', QA: '卡塔尔', KW: '科威特', BH: '巴林', OM: '阿曼', EG: '埃及', JO: '约旦' };
+        const vehicleNames = { sedan: '轿车', suv: 'SUV', van: '面包车', pickup: '皮卡', truck: '货车', bus: '巴士' };
+        const settleNames = { daily: '日结', weekly: '周结', monthly: '月结' };
+        const csvCell = v => {
+          let s = String(v ?? '');
+          if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+          return '"' + s.replace(/"/g, '""') + '"';
+        };
+        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', '可工作开始日期', '可工作结束日期', 'WhatsApp', '状态', '发布时间'];
+        const lines = [header.map(csvCell).join(',')];
+        for (const r of rows) {
+          let d = {};
+          try { d = JSON.parse(r.data); } catch {}
+          const settlements = Array.isArray(d.settlements) ? d.settlements : [];
+          const amt = type => { const s = settlements.find(x => x.type === type); return s ? s.amount : ''; };
+          const settleText = settlements.map(s => `${settleNames[s.type] || s.type} ${s.amount}`).join('；');
+          const created = Number(r.created_at);
+          const createdText = created > 0 ? new Date(created).toISOString().replace('T', ' ').slice(0, 19) : '';
+          lines.push([
+            d.name || '', d.nationality || '', d.age ?? '', d.drivingYears ?? '',
+            countryNames[d.country] ? `${countryNames[d.country]} (${d.country})` : (d.country || ''),
+            d.city || '', vehicleNames[d.vehicleType] || d.vehicleType || '', d.vehicleModel || '',
+            settleText, amt('daily'), amt('weekly'), amt('monthly'),
+            d.availableFrom || '', d.availableTo || '长期', d.whatsapp || '',
+            r.status === 'pending' ? '待审核' : '已上架', createdText,
+          ].map(csvCell).join(','));
+        }
+        const date = new Date().toISOString().slice(0, 10);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="dadadriver-drivers-${date}.csv"`,
+          'Cache-Control': 'no-store',
+        });
+        return res.end('\uFEFF' + lines.join('\r\n') + '\r\n');
+      }
       if (p === '/api/admin/settings' && req.method === 'POST') {
         const b = await readBody(req);
         await sql(`INSERT INTO settings (key,value) VALUES ('autoApprove',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, [b.autoApprove ? '1' : '0']);
