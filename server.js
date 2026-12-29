@@ -223,10 +223,11 @@ function validateDriver(b) {
     age: Math.min(80, Math.max(16, parseInt(b.age) || 0)),
     drivingYears: Math.min(60, Math.max(0, parseInt(b.drivingYears) || 0)),
     country: clean(b.country, 4), city: clean(b.city, 60),
-    vehicleType: clean(b.vehicleType, 20), vehicleModel: clean(b.vehicleModel, 80),
+    vehicleType: ['sedan','suv','van','truck','nocar'].includes(clean(b.vehicleType, 20)) ? clean(b.vehicleType, 20) : 'sedan',
+    vehicleModel: clean(b.vehicleType, 20) === 'nocar' ? '' : clean(b.vehicleModel, 80),
     settlements: Array.isArray(b.settlements) ? b.settlements.filter(s => ['daily', 'weekly', 'monthly'].includes(s.type) && Number(s.amount) > 0).map(s => ({ type: s.type, amount: Math.round(Number(s.amount)) })) : [],
     whatsapp: clean(b.whatsapp, 20).replace(/[^\d]/g, ''),
-    photo: cleanPhoto(b.photo), vehiclePhoto: cleanPhoto(b.vehiclePhoto) || '/yaris.jpg',
+    photo: cleanPhoto(b.photo), vehiclePhoto: clean(b.vehicleType, 20) === 'nocar' ? '' : (cleanPhoto(b.vehiclePhoto) || '/yaris.jpg'),
     // optional map location the driver chose to share; rounded to ~11m for privacy
     ...((Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng)) &&
         Math.abs(Number(b.lat)) <= 90 && Math.abs(Number(b.lng)) <= 180 &&
@@ -341,15 +342,14 @@ function importVehicle(raw) {
   const v = clean(raw, 80);
   const s = v.toLowerCase();
   let type = 'sedan';
-  if (/suv|越野|吉普|jeep|land cruiser|prado|fortuner|patrol|explorer|sequoia/.test(s)) type = 'suv';
-  else if (/面包|中巴|van|minibus|hiace|urvan|starex|rosa/.test(s)) type = 'van';
-  else if (/皮卡|pickup|pick-up|hilux|d-?max|f-?150/.test(s)) type = 'pickup';
-  else if (/货车|卡车|truck|lorry/.test(s)) type = 'truck';
-  else if (/巴士|大巴|bus|coach/.test(s)) type = 'bus';
+  if (/无车|没车|no car|without car|بدون سيارة|بغیر گاڑی/.test(s)) type = 'nocar';
+  else if (/suv|越野|吉普|jeep|land cruiser|prado|fortuner|patrol|explorer|sequoia/.test(s)) type = 'suv';
+  else if (/面包|中巴|van|minibus|hiace|urvan|starex|rosa|巴士|大巴|bus|coach/.test(s)) type = 'van';
+  else if (/货车|卡车|truck|lorry|皮卡|pickup|pick-up|hilux|d-?max|f-?150/.test(s)) type = 'truck';
   else type = 'sedan'; // 轿车 / sedan / car / model names / blank
   // keep a real model name if given; plain type words get no model
-  const isTypeWord = /^(轿车|小车|sedan|car|suv|越野车?|面包车|中巴|van|皮卡|pickup|货车|卡车|truck|巴士|大巴|bus)$/i.test(v);
-  return { vehicleType: type, vehicleModel: isTypeWord || !v ? (type === 'sedan' ? 'Toyota Yaris' : '') : v };
+  const isTypeWord = /^(轿车|小车|sedan|car|suv|越野车?|面包车|中巴|van|皮卡|pickup|货车|卡车|truck|巴士|大巴|bus|无车|没车|no car|without car|بدون سيارة|بغیر گاڑی)$/i.test(v);
+  return { vehicleType: type, vehicleModel: type === 'nocar' ? '' : (isTypeWord || !v ? (type === 'sedan' ? 'Toyota Yaris' : '') : v) };
 }
 function importPhone(raw) {
   let d = String(raw ?? '').replace(/[^\d+]/g, '');
@@ -379,7 +379,7 @@ function importDriver(row) {
     city: hit ? hit[0] : cityRaw,
     vehicleType, vehicleModel,
     settlements: [],
-    whatsapp, photo: '', vehiclePhoto: DEFAULT_VEHICLE_PHOTO,
+    whatsapp, photo: '', vehiclePhoto: vehicleType === 'nocar' ? '' : DEFAULT_VEHICLE_PHOTO,
     ...(hit ? { lat: hit[1], lng: hit[2] } : {}),
     imported: true,
   };
@@ -387,7 +387,7 @@ function importDriver(row) {
 
 
 // ---------- paginated driver queries ----------
-const PAGE_VEHICLES = ['sedan','suv','van','pickup','truck','bus'];
+const PAGE_VEHICLES = ['sedan','suv','van','truck','nocar'];
 const PAGE_SETTLEMENTS = ['daily','weekly','monthly'];
 function pageParams(url, defLimit, maxLimit) {
   let limit = parseInt(url.searchParams.get('limit'));
@@ -414,7 +414,11 @@ function driverWhere(url, { admin = false } = {}) {
   const city = clean(sp.get('city') || '', 60);
   if (city) { where.push(`json_extract(data,'$.city')=?`); args.push(city); }
   const vehicleType = sp.get('vehicleType') || sp.get('vehicle') || '';
-  if (PAGE_VEHICLES.includes(vehicleType)) { where.push(`json_extract(data,'$.vehicleType')=?`); args.push(vehicleType); }
+  if (PAGE_VEHICLES.includes(vehicleType)) {
+    const legacy = { truck: 'pickup', van: 'bus' }[vehicleType];
+    if (legacy) { where.push(`json_extract(data,'$.vehicleType') IN (?,?)`); args.push(vehicleType, legacy); }
+    else { where.push(`json_extract(data,'$.vehicleType')=?`); args.push(vehicleType); }
+  }
   const settlement = sp.get('settlement') || sp.get('settle') || '';
   if (PAGE_SETTLEMENTS.includes(settlement)) {
     where.push(`EXISTS (SELECT 1 FROM json_each(json_extract(data,'$.settlements')) WHERE json_extract(value,'$.type')=?)`);
@@ -532,7 +536,7 @@ const server = http.createServer(async (req, res) => {
       const countRows = await sql(`SELECT COUNT(*) AS c FROM drivers${whereSql}`, args);
       const total = Number(countRows[0]?.c || 0);
       const rows = await sql(`SELECT data,created_at FROM drivers${whereSql} ${DRIVER_ORDER} LIMIT ? OFFSET ?`, [...args, limit, offset]);
-      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; d.createdAt = Number(r.created_at) || null; return d; });
+      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto && d.vehicleType !== 'nocar') d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; d.createdAt = Number(r.created_at) || null; return d; });
       return sendJson(res, 200, { drivers, total, limit, offset, hasMore: offset + drivers.length < total });
     }
     if (p.startsWith('/api/drivers/') && req.method === 'GET') {
@@ -542,7 +546,7 @@ const server = http.createServer(async (req, res) => {
       const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=? AND status='approved'`, [id]);
       if (!rows.length) return sendJson(res, 404, { error: 'not found' });
       const d = JSON.parse(rows[0].data);
-      if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO;
+      if (!d.vehiclePhoto && d.vehicleType !== 'nocar') d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO;
       d.createdAt = Number(rows[0].created_at) || null;
       return sendJson(res, 200, { driver: d });
     }
@@ -604,7 +608,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/export.csv' && req.method === 'GET') {
         const rows = await sql(`SELECT id,status,data,created_at FROM drivers ORDER BY created_at DESC`);
         const countryNames = { SA: '沙特', AE: '阿联酋', QA: '卡塔尔', KW: '科威特', BH: '巴林', OM: '阿曼', EG: '埃及', JO: '约旦' };
-        const vehicleNames = { sedan: '轿车', suv: 'SUV', van: '面包车', pickup: '皮卡', truck: '货车', bus: '巴士' };
+        const vehicleNames = { sedan: '轿车', suv: 'SUV', van: 'Van', truck: '货车', nocar: '无车', pickup: '货车', bus: 'Van' };
         const settleNames = { daily: '日结', weekly: '周结', monthly: '月结' };
         const csvCell = v => {
           let s = String(v ?? '');
