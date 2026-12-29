@@ -154,6 +154,24 @@ async function getSetting(key, fallback) {
   const rows = await sql(`SELECT value FROM settings WHERE key=?`, [key]);
   return rows.length ? rows[0].value : fallback;
 }
+
+// ---------- visit counting + admin stats ----------
+const BOT_UA = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|whatsapp|telegram|twitterbot|linkedinbot|headless|curl|wget|python|go-http|uptime|monitor|pingdom|lighthouse|pagespeed|preview/i;
+function riyadhDate(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+function riyadhDayStartMs(now = new Date()) {
+  const [y, m, d] = riyadhDate(now).split('-').map(Number);
+  return Date.UTC(y, m - 1, d) - 3 * 3600 * 1000; // Asia/Riyadh = UTC+3, no DST
+}
+async function countVisit(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (!ua || BOT_UA.test(ua)) return;
+  const dayKey = 'visits:' + riyadhDate();
+  for (const key of ['visitsTotal', dayKey]) {
+    await sql(`INSERT INTO settings (key,value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1`, [key]);
+  }
+}
 const clean = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 const cleanPhoto = v => (typeof v === 'string' && v.startsWith('data:image/') && v.length < 900000) ? v : '';
 
@@ -389,6 +407,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
+    if ((p === '/' || p === '/index.html') && req.method === 'GET') {
+      try { await countVisit(req); } catch (e) { console.error('visit count failed', e); }
+    }
     // SEO: robots.txt + sitemap.xml + favicon
     if (p === '/robots.txt' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
@@ -447,6 +468,35 @@ const server = http.createServer(async (req, res) => {
           total, limit, offset, hasMore: offset + rows.length < total,
           pendingCount: Number(pendingRows[0]?.c || 0),
           autoApprove: (await getSetting('autoApprove', '0')) === '1',
+        });
+      }
+      if (p === '/api/admin/stats' && req.method === 'GET') {
+        const today = riyadhDate();
+        const dayStart = riyadhDayStartMs();
+        const rows = await sql(`SELECT
+          COUNT(*) AS total,
+          SUM(CASE WHEN created_at>=? THEN 1 ELSE 0 END) AS todayNew,
+          SUM(CASE WHEN COALESCE(json_extract(data,'$.sample'),0)=1 THEN 1 ELSE 0 END) AS sample,
+          SUM(CASE WHEN COALESCE(json_extract(data,'$.imported'),0)=1 THEN 1 ELSE 0 END) AS imported,
+          SUM(CASE WHEN json_extract(data,'$.testBatch') IS NOT NULL THEN 1 ELSE 0 END) AS testBatch,
+          SUM(CASE WHEN COALESCE(json_extract(data,'$.sample'),0)=0 AND COALESCE(json_extract(data,'$.imported'),0)=0 AND json_extract(data,'$.testBatch') IS NULL THEN 1 ELSE 0 END) AS selfPublished,
+          SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending,
+          SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END) AS approved
+          FROM drivers`, [dayStart]);
+        const r = rows[0] || {};
+        const num = v => Number(v || 0);
+        return sendJson(res, 200, {
+          visits: {
+            total: num(await getSetting('visitsTotal', '0')),
+            today: num(await getSetting('visits:' + today, '0')),
+            date: today,
+          },
+          drivers: {
+            total: num(r.total), todayNew: num(r.todayNew),
+            selfPublished: num(r.selfPublished), imported: num(r.imported),
+            sample: num(r.sample), testBatch: num(r.testBatch),
+            pending: num(r.pending), approved: num(r.approved),
+          },
         });
       }
       if (p === '/api/admin/export.csv' && req.method === 'GET') {
@@ -542,14 +592,6 @@ const server = http.createServer(async (req, res) => {
         if (m[1] === 'approve') await sql(`UPDATE drivers SET status='approved' WHERE id=?`, [decodeURIComponent(m[2])]);
         else await sql(`DELETE FROM drivers WHERE id=?`, [decodeURIComponent(m[2])]);
         return sendJson(res, 200, { ok: true });
-      }
-if (p === '/api/admin/delete-test-batch' && req.method === 'POST') {
-        const rows = await sql(`SELECT id,data FROM drivers`);
-        let deleted = 0;
-        for (const r of rows) {
-          try { if (JSON.parse(r.data).testBatch) { await sql(`DELETE FROM drivers WHERE id=?`, [r.id]); deleted++; } } catch {}
-        }
-        return sendJson(res, 200, { ok: true, deleted });
       }
       if (p === '/api/admin/approve-all' && req.method === 'POST') {
         await sql(`UPDATE drivers SET status='approved' WHERE status='pending'`);
