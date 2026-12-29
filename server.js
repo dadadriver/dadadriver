@@ -59,7 +59,8 @@ async function initDb() {
       } else {
         try {
           const cur = JSON.parse(rows[0].data);
-          if (cur.sample) await sql(`UPDATE drivers SET data=? WHERE id=?`, [JSON.stringify(d), d.id]);
+          // keep admin-set featured/pinned flags when refreshing samples
+          if (cur.sample) await sql(`UPDATE drivers SET data=? WHERE id=?`, [JSON.stringify({ ...d, ...(cur.featured ? { featured: true } : {}), ...(cur.pinned ? { pinned: true } : {}) }), d.id]);
         } catch {}
       }
     }
@@ -152,7 +153,10 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/drivers' && req.method === 'GET') {
       const rows = await sql(`SELECT data FROM drivers WHERE status='approved' ORDER BY created_at DESC`);
-      return sendJson(res, 200, { drivers: rows.map(r => JSON.parse(r.data)) });
+      const drivers = rows.map(r => JSON.parse(r.data));
+      // pinned first, then featured, then newest (stable)
+      drivers.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+      return sendJson(res, 200, { drivers });
     }
     if (p === '/api/drivers' && req.method === 'POST') {
       const d = validateDriver(await readBody(req));
@@ -178,7 +182,7 @@ const server = http.createServer(async (req, res) => {
           if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
           return '"' + s.replace(/"/g, '""') + '"';
         };
-        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', '可工作开始日期', '可工作结束日期', 'WhatsApp', '纬度', '经度', '状态', '发布时间'];
+        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', '可工作开始日期', '可工作结束日期', 'WhatsApp', '纬度', '经度', '特别推荐', '置顶', '状态', '发布时间'];
         const lines = [header.map(csvCell).join(',')];
         for (const r of rows) {
           let d = {};
@@ -194,6 +198,7 @@ const server = http.createServer(async (req, res) => {
             d.city || '', vehicleNames[d.vehicleType] || d.vehicleType || '', d.vehicleModel || '',
             settleText, amt('daily'), amt('weekly'), amt('monthly'),
             d.availableFrom || '', d.availableTo || '长期', d.whatsapp || '', d.lat ?? '', d.lng ?? '',
+            d.featured ? '是' : '否', d.pinned ? '是' : '否',
             r.status === 'pending' ? '待审核' : '已上架', createdText,
           ].map(csvCell).join(','));
         }
@@ -209,6 +214,19 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req);
         await sql(`INSERT INTO settings (key,value) VALUES ('autoApprove',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, [b.autoApprove ? '1' : '0']);
         return sendJson(res, 200, { ok: true, autoApprove: !!b.autoApprove });
+      }
+      const fm = p.match(/^\/api\/admin\/flags\/(.+)$/);
+      if (fm && req.method === 'POST') {
+        const id = decodeURIComponent(fm[1]);
+        const b = await readBody(req);
+        const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [id]);
+        if (!rows.length) return sendJson(res, 404, { error: 'driver not found' });
+        let d;
+        try { d = JSON.parse(rows[0].data); } catch { return sendJson(res, 500, { error: 'bad driver data' }); }
+        if ('featured' in b) { if (b.featured) d.featured = true; else delete d.featured; }
+        if ('pinned' in b) { if (b.pinned) d.pinned = true; else delete d.pinned; }
+        await sql(`UPDATE drivers SET data=? WHERE id=?`, [JSON.stringify(d), id]);
+        return sendJson(res, 200, { ok: true, featured: !!d.featured, pinned: !!d.pinned });
       }
       const m = p.match(/^\/api\/admin\/(approve|delete)\/(.+)$/);
       if (m && req.method === 'POST') {
