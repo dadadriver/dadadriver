@@ -548,7 +548,7 @@ function renderList(){
        <div class="tags">${d.nationality?`<span class="tag">${esc(d.nationality)}</span>`:''}${d.age?`<span class="tag">${d.age} ${t('yearsOld')}</span>`:''}${d.drivingYears?`<span class="tag">${d.drivingYears} ${t('driveYears')}</span>`:''}<span class="tag">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</span>${payTags(d)}${shareBtnHtml(d)}</div>
        ${postedText(d)?`<div class="sub" style="margin-top:8px">🕐 ${postedText(d)}</div>`:''}
        ${driverDist(d)!=null?`<div class="sub" style="margin-top:8px"><span class="dist">${fmtDist(driverDist(d))} ${t('away')}</span></div>`:''}
-       <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>
+       <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?'🔒 ':''}${t('waChat')}</button>
      </div>
    </article>`);
   // ad slot after every 10 driver cards (10th, 20th, ...); list is the
@@ -607,7 +607,7 @@ async function renderMap(){
       `<div class="sub">${cityName(d.city)} · ${countryName(d.country)}${dist!=null?` · ${fmtDist(dist)} ${t('away')}`:''}</div>`+
       `<div class="sub">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</div>`+
       (price?`<div class="sub">${price}</div>`:'')+
-      `<button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>`);
+      `<button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?'🔒 ':''}${t('waChat')}</button>`);
   });
   if(myLoc){
     bounds.push([myLoc.lat,myLoc.lng]);
@@ -629,7 +629,7 @@ async function renderMap(){
         ${dist!=null?`<span class="dist">${fmtDist(dist)}</span>`:''}
       </div>
       <div class="tags">${flagTags(d)}${payTags(d)}</div>
-      <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>
+      <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?'🔒 ':''}${t('waChat')}</button>
     </div>`).join('');
   document.querySelectorAll('.near-item').forEach(c=>c.onclick=()=>showDetail(findDriver(c.dataset.id)));
 }
@@ -706,7 +706,7 @@ function showDetail(d){
       ${driverDist(d)!=null?`<div class="kv"><b>📍</b><span>${fmtDist(driverDist(d))} ${t('away')}</span></div>`:''}
     </div>
     <div class="share-row">${shareBtnHtml(d)}</div>
-    <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>
+    <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?'🔒 ':''}${t('waChat')}</button>
     <button class="btn ghost" onclick="document.querySelector('#detail').classList.remove('open')">${t('close')}</button>`;
   $('#detail').classList.add('open');
 }
