@@ -168,7 +168,7 @@ function validateDriver(b) {
     settlements: Array.isArray(b.settlements) ? b.settlements.filter(s => ['daily', 'weekly', 'monthly'].includes(s.type) && Number(s.amount) > 0).map(s => ({ type: s.type, amount: Math.round(Number(s.amount)) })) : [],
     availableFrom: clean(b.availableFrom, 10), availableTo: clean(b.availableTo, 10),
     whatsapp: clean(b.whatsapp, 20).replace(/[^\d]/g, ''),
-    photo: cleanPhoto(b.photo), vehiclePhoto: cleanPhoto(b.vehiclePhoto),
+    photo: cleanPhoto(b.photo), vehiclePhoto: cleanPhoto(b.vehiclePhoto) || '/yaris.jpg',
     // optional map location the driver chose to share; rounded to ~11m for privacy
     ...((Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng)) &&
         Math.abs(Number(b.lat)) <= 90 && Math.abs(Number(b.lng)) <= 180 &&
@@ -180,6 +180,153 @@ function validateDriver(b) {
   return d;
 }
 
+
+// ---------- admin bulk import ----------
+const DEFAULT_VEHICLE_PHOTO = '/yaris.jpg';
+// Saudi city coordinates (city centre) for imported drivers; keys are
+// normalised (lowercase) English/Chinese names and common aliases.
+const IMPORT_CITY_COORDS = {
+  'riyadh':['Riyadh',24.7136,46.6753],'利雅得':['Riyadh',24.7136,46.6753],
+  'jeddah':['Jeddah',21.4858,39.1925],'吉达':['Jeddah',21.4858,39.1925],
+  'makkah':['Makkah',21.3891,39.8579],'mecca':['Makkah',21.3891,39.8579],'麦加':['Makkah',21.3891,39.8579],
+  'madinah':['Madinah',24.5247,39.5692],'medina':['Madinah',24.5247,39.5692],'麦地那':['Madinah',24.5247,39.5692],
+  'dammam':['Dammam',26.4207,50.0888],'达曼':['Dammam',26.4207,50.0888],
+  'khobar':['Khobar',26.2172,50.1971],'al khobar':['Khobar',26.2172,50.1971],'胡拜尔':['Khobar',26.2172,50.1971],
+  'dhahran':['Dhahran',26.2361,50.0393],'宰赫兰':['Dhahran',26.2361,50.0393],
+  'jubail':['Jubail',27.0046,49.6460],'al jubail':['Jubail',27.0046,49.6460],'朱拜勒':['Jubail',27.0046,49.6460],
+  'tabuk':['Tabuk',28.3838,36.5550],'塔布克':['Tabuk',28.3838,36.5550],
+  'abha':['Abha',18.2164,42.5053],'艾卜哈':['Abha',18.2164,42.5053],
+  'khamis mushait':['Khamis Mushait',18.3060,42.7290],'khamis mushayt':['Khamis Mushait',18.3060,42.7290],'海米斯':['Khamis Mushait',18.3060,42.7290],
+  'buraidah':['Buraidah',26.3592,43.9818],'buraydah':['Buraidah',26.3592,43.9818],'布赖代':['Buraidah',26.3592,43.9818],
+  'hail':['Hail',27.5114,41.7208],'哈伊勒':['Hail',27.5114,41.7208],
+  'taif':['Taif',21.2703,40.4158],'al taif':['Taif',21.2703,40.4158],'塔伊夫':['Taif',21.2703,40.4158],
+  'yanbu':['Yanbu',24.0232,38.1900],'延布':['Yanbu',24.0232,38.1900],
+  'najran':['Najran',17.4933,44.1277],'奈季兰':['Najran',17.4933,44.1277],
+  'jazan':['Jazan',16.8892,42.5511],'jizan':['Jazan',16.8892,42.5511],'吉赞':['Jazan',16.8892,42.5511],
+  'baish':['Baish',17.37,42.58],'拜什':['Baish',17.37,42.58],
+  'bisha':['Bisha',20.0129,42.6053],'比沙':['Bisha',20.0129,42.6053],
+  'muhayil':['Muhayil',18.544,42.05],'穆海伊勒':['Muhayil',18.544,42.05],
+  'samtah':['Samtah',16.594,42.945],'萨姆塔':['Samtah',16.594,42.945],
+  'sabya':['Sabya',17.15,42.625],'萨比耶':['Sabya',17.15,42.625],
+  'ar rass':['Ar Rass',25.869,43.513],'拉斯':['Ar Rass',25.869,43.513],
+  'al hafuf':['Al Hafuf',25.383,49.586],'hofuf':['Al Hafuf',25.383,49.586],'al ahsa':['Al Hafuf',25.383,49.586],'胡富夫':['Al Hafuf',25.383,49.586],
+  'wadi ad dwasir':['Wadi ad Dwasir',20.460,44.787],'wadi ad-dawasir':['Wadi ad Dwasir',20.460,44.787],'瓦迪达瓦西尔':['Wadi ad Dwasir',20.460,44.787],
+  'hafar batin':['Hafar Batin',28.432,45.960],'hafr al batin':['Hafar Batin',28.432,45.960],'哈费尔巴廷':['Hafar Batin',28.432,45.960],
+  'arar':['Arar',30.975,41.038],'阿尔阿尔':['Arar',30.975,41.038],
+  'umluj':['Umluj',25.02,37.27],'乌姆卢杰':['Umluj',25.02,37.27],
+  'sakaka':['Sakaka',29.9697,40.2064],'塞卡卡':['Sakaka',29.9697,40.2064],
+  'unaizah':['Unaizah',26.0844,43.9936],'欧奈宰':['Unaizah',26.0844,43.9936],
+  'al qunfudhah':['Al Qunfudhah',19.1263,41.0788],'昆费宰':['Al Qunfudhah',19.1263,41.0788],
+  'dawadmi':['Dawadmi',24.5074,44.3903],'ad dawadmi':['Dawadmi',24.5074,44.3903],
+  'al kharj':['Al Kharj',24.1556,47.3122],'kharj':['Al Kharj',24.1556,47.3122],
+  'qatif':['Qatif',26.5192,49.9783],'al qatif':['Qatif',26.5192,49.9783],
+  'ras tanura':['Ras Tanura',26.6445,50.1608],
+  'al majmaah':['Al Majmaah',25.9044,45.3437],
+  'shaqra':['Shaqra',25.2470,45.2516],
+  'zulfi':['Zulfi',26.3022,44.8135],'al zulfi':['Zulfi',26.3022,44.8135],
+  'afif':['Afif',23.9108,42.9208],
+  'turaif':['Turaif',31.6707,38.6526],
+  'rafha':['Rafha',29.6270,43.4897],
+  'al qurayyat':['Al Qurayyat',31.3318,37.3428],'qurayyat':['Al Qurayyat',31.3318,37.3428],
+  'duba':['Duba',27.3497,35.6907],
+  'al wajh':['Al Wajh',26.2347,36.4512],
+  'al ula':['Al Ula',26.6084,37.9239],
+  'mahd adh dhahab':['Mahd adh Dhahab',23.5058,40.8664],
+  'al lith':['Al Lith',20.1496,40.2678],
+  'rabigh':['Rabigh',22.7986,39.0331],
+  'khulais':['Khulais',22.1608,39.3194],
+  'bahrah':['Bahrah',21.4025,39.4453],
+  'asfan':['Asfan',21.9200,39.3300],
+  'ad diriyah':['Ad Diriyah',24.7333,46.5750],'diriyah':['Ad Diriyah',24.7333,46.5750],
+  'al muzahmiyya':['Al Muzahmiyya',24.5167,46.2667],
+  'rumah':['Rumah',25.5700,47.1500],
+  'thadiq':['Thadiq',25.2978,45.8600],
+  'al aflaj':['Al Aflaj',22.2900,46.7100],'layla':['Al Aflaj',22.2900,46.7100],
+  'sarat abidah':['Sarat Abidah',18.0000,42.8167],
+  'al namas':['Al Namas',19.1100,42.1300],'namas':['Al Namas',19.1100,42.1300],
+  'tanomah':['Tanomah',18.9300,42.1600],
+  'rijal alma':['Rijal Alma',18.2100,42.2400],
+  'al majardah':['Al Majardah',19.5200,41.9000],
+  'barik':['Barik',18.9200,41.9200],
+  'darb':['Darb',17.7500,42.2500],'ad darb':['Darb',17.7500,42.2500],
+  'abu arish':['Abu Arish',16.9700,42.8300],
+  'sarat':['Sarat Abidah',18.0000,42.8167],
+  'al dawadmi':['Dawadmi',24.5074,44.3903],
+  'al bukayriyah':['Al Bukayriyah',26.1400,43.6500],
+  'al badai':['Al Badai',25.9700,43.7900],
+  'al mithnab':['Al Mithnab',25.8700,44.2200],
+  'uyun al jawa':['Uyun al Jawa',26.5100,43.6300],
+  'al ghat':['Al Ghat',26.0200,44.9600],
+  'huraymila':['Huraymila',25.1300,46.1300],
+};
+const IMPORT_NATIONALITIES = {
+  'sau':'Saudi Arabia','saudi':'Saudi Arabia','saudi arabia':'Saudi Arabia','沙特':'Saudi Arabia','沙特阿拉伯':'Saudi Arabia',
+  'pak':'Pakistan','pakistan':'Pakistan','巴基斯坦':'Pakistan',
+  'ind':'India','india':'India','印度':'India',
+  'bgd':'Bangladesh','bangladesh':'Bangladesh','孟加拉':'Bangladesh','孟加拉国':'Bangladesh',
+  'egy':'Egypt','egypt':'Egypt','埃及':'Egypt',
+  'yem':'Yemen','yemen':'Yemen','也门':'Yemen',
+  'sdn':'Sudan','sudan':'Sudan','苏丹':'Sudan',
+  'phl':'Philippines','philippines':'Philippines','菲律宾':'Philippines',
+  'idn':'Indonesia','indonesia':'Indonesia','印尼':'Indonesia','印度尼西亚':'Indonesia',
+  'npl':'Nepal','nepal':'Nepal','尼泊尔':'Nepal',
+  'lka':'Sri Lanka','sri lanka':'Sri Lanka','斯里兰卡':'Sri Lanka',
+  'chn':'China','china':'China','中国':'China',
+  'jor':'Jordan','jordan':'Jordan','约旦':'Jordan',
+  'are':'UAE','uae':'UAE','阿联酋':'UAE',
+  'kwt':'Kuwait','kuwait':'Kuwait','科威特':'Kuwait',
+  'bhr':'Bahrain','bahrain':'Bahrain','巴林':'Bahrain',
+  'omn':'Oman','oman':'Oman','阿曼':'Oman',
+  'qat':'Qatar','qatar':'Qatar','卡塔尔':'Qatar',
+};
+function importVehicle(raw) {
+  const v = clean(raw, 80);
+  const s = v.toLowerCase();
+  let type = 'sedan';
+  if (/suv|越野|吉普|jeep|land cruiser|prado|fortuner|patrol|explorer|sequoia/.test(s)) type = 'suv';
+  else if (/面包|中巴|van|minibus|hiace|urvan|starex|rosa/.test(s)) type = 'van';
+  else if (/皮卡|pickup|pick-up|hilux|d-?max|f-?150/.test(s)) type = 'pickup';
+  else if (/货车|卡车|truck|lorry/.test(s)) type = 'truck';
+  else if (/巴士|大巴|bus|coach/.test(s)) type = 'bus';
+  else type = 'sedan'; // 轿车 / sedan / car / model names / blank
+  // keep a real model name if given; plain type words get no model
+  const isTypeWord = /^(轿车|小车|sedan|car|suv|越野车?|面包车|中巴|van|皮卡|pickup|货车|卡车|truck|巴士|大巴|bus)$/i.test(v);
+  return { vehicleType: type, vehicleModel: isTypeWord || !v ? (type === 'sedan' ? 'Toyota Yaris' : '') : v };
+}
+function importPhone(raw) {
+  let d = String(raw ?? '').replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  if (d.startsWith('00')) d = d.slice(2);
+  d = d.replace(/\D/g, '');
+  if (d.startsWith('966')) return d;
+  if (d.startsWith('0')) return '966' + d.slice(1);      // 05xxxxxxxx -> 9665xxxxxxxx
+  if (/^5\d{8}$/.test(d)) return '966' + d;              // 5xxxxxxxx
+  return d; // other country codes kept as-is
+}
+function importDriver(row) {
+  let name = clean(row.name, 60).replace(/^[A-Z][A-Z ]{0,11}-\s*/, '').trim();
+  const whatsapp = importPhone(row.phone ?? row.whatsapp);
+  const cityRaw = clean(row.city, 60);
+  if (!name || whatsapp.length < 8 || !cityRaw) return null;
+  const hit = IMPORT_CITY_COORDS[cityRaw.toLowerCase()] || IMPORT_CITY_COORDS[cityRaw];
+  const ageNum = parseInt(row.age);
+  const natRaw = clean(row.nationality, 60);
+  const { vehicleType, vehicleModel } = importVehicle(row.vehicleType ?? row.vehicle);
+  return {
+    id: crypto.randomUUID(),
+    name,
+    nationality: IMPORT_NATIONALITIES[natRaw.toLowerCase()] || IMPORT_NATIONALITIES[natRaw] || natRaw,
+    ...(ageNum >= 16 && ageNum <= 80 ? { age: ageNum } : {}),
+    country: 'SA',
+    city: hit ? hit[0] : cityRaw,
+    vehicleType, vehicleModel,
+    settlements: [], availableFrom: '', availableTo: '',
+    whatsapp, photo: '', vehiclePhoto: DEFAULT_VEHICLE_PHOTO,
+    ...(hit ? { lat: hit[1], lng: hit[2] } : {}),
+    imported: true,
+  };
+}
+
 // ---------- server ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon' };
 
@@ -189,7 +336,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/drivers' && req.method === 'GET') {
       const rows = await sql(`SELECT data FROM drivers WHERE status='approved' ORDER BY created_at DESC`);
-      const drivers = rows.map(r => JSON.parse(r.data));
+      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; return d; });
       // pinned first, then featured, then newest (stable)
       drivers.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
       return sendJson(res, 200, { drivers });
@@ -245,6 +392,38 @@ const server = http.createServer(async (req, res) => {
           'Cache-Control': 'no-store',
         });
         return res.end('\uFEFF' + lines.join('\r\n') + '\r\n');
+      }
+
+      if (p === '/api/admin/import-drivers' && req.method === 'POST') {
+        const b = await readBody(req);
+        const rowsIn = Array.isArray(b.rows) ? b.rows : null;
+        if (!rowsIn) return sendJson(res, 400, { error: 'rows array required' });
+        if (rowsIn.length > 5000) return sendJson(res, 400, { error: 'too many rows, max 5000 per request' });
+        const existing = await sql(`SELECT data FROM drivers`);
+        const seen = new Set();
+        for (const r of existing) {
+          try { const d = JSON.parse(r.data); seen.add(String(d.name || '').trim().toLowerCase() + '|' + String(d.whatsapp || '').replace(/\D/g, '')); } catch {}
+        }
+        let imported = 0, duplicates = 0, invalid = 0, noCoords = 0;
+        const toInsert = [];
+        const base = Date.now();
+        rowsIn.forEach((row, i) => {
+          const d = importDriver(row || {});
+          if (!d) { invalid++; return; }
+          const key = d.name.trim().toLowerCase() + '|' + d.whatsapp;
+          if (seen.has(key)) { duplicates++; return; }
+          seen.add(key);
+          if (typeof d.lat !== 'number') noCoords++;
+          toInsert.push([d.id, 'approved', JSON.stringify(d), base - i]);
+          imported++;
+        });
+        // multi-row inserts in chunks (one statement per chunk)
+        for (let i = 0; i < toInsert.length; i += 200) {
+          const chunk = toInsert.slice(i, i + 200);
+          const placeholders = chunk.map(() => '(?,?,?,?)').join(',');
+          await sql(`INSERT INTO drivers (id,status,data,created_at) VALUES ${placeholders}`, chunk.flat());
+        }
+        return sendJson(res, 200, { ok: true, total: rowsIn.length, imported, skipped: duplicates + invalid, duplicates, invalid, noCoords });
       }
       if (p === '/api/admin/settings' && req.method === 'POST') {
         const b = await readBody(req);
