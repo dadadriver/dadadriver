@@ -53,7 +53,7 @@ async function initDb() {
   const seeded = await sql(`SELECT value FROM settings WHERE key='sampleSeedVersion'`);
   if (!seeded.length || seeded[0].value !== SAMPLE_SEED_VERSION) {
     for (const d of SAMPLE_DRIVERS) {
-      const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [d.id]);
+      const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=?`, [d.id]);
       if (!rows.length) {
         await sql(`INSERT INTO drivers (id,status,data,created_at) VALUES (?,?,?,?)`, [d.id, 'approved', JSON.stringify(d), Date.now()]);
       } else {
@@ -77,7 +77,7 @@ async function initDb() {
     const base = Date.now();
     for (let i = 0; i < TEST_DRIVERS.length; i++) {
       const d = TEST_DRIVERS[i];
-      const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [d.id]);
+      const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=?`, [d.id]);
       if (!rows.length) {
         await sql(`INSERT INTO drivers (id,status,data,created_at) VALUES (?,?,?,?)`, [d.id, 'approved', JSON.stringify(d), base - i * 1000]);
       } else {
@@ -440,8 +440,8 @@ const server = http.createServer(async (req, res) => {
       const { whereSql, args } = driverWhere(url);
       const countRows = await sql(`SELECT COUNT(*) AS c FROM drivers${whereSql}`, args);
       const total = Number(countRows[0]?.c || 0);
-      const rows = await sql(`SELECT data FROM drivers${whereSql} ${DRIVER_ORDER} LIMIT ? OFFSET ?`, [...args, limit, offset]);
-      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; return d; });
+      const rows = await sql(`SELECT data,created_at FROM drivers${whereSql} ${DRIVER_ORDER} LIMIT ? OFFSET ?`, [...args, limit, offset]);
+      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; d.createdAt = Number(r.created_at) || null; return d; });
       return sendJson(res, 200, { drivers, total, limit, offset, hasMore: offset + drivers.length < total });
     }
     if (p === '/api/drivers' && req.method === 'POST') {
@@ -464,7 +464,7 @@ const server = http.createServer(async (req, res) => {
         const pendingRows = await sql(`SELECT COUNT(*) AS c FROM drivers WHERE status='pending'`);
         const rows = await sql(`SELECT id,status,data,created_at FROM drivers${whereSql} ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, ${DRIVER_ORDER.slice(9)} LIMIT ? OFFSET ?`, [...args, limit, offset]);
         return sendJson(res, 200, {
-          drivers: rows.map(r => ({ ...JSON.parse(r.data), status: r.status })),
+          drivers: rows.map(r => ({ ...JSON.parse(r.data), status: r.status, createdAt: Number(r.created_at) || null })),
           total, limit, offset, hasMore: offset + rows.length < total,
           pendingCount: Number(pendingRows[0]?.c || 0),
           autoApprove: (await getSetting('autoApprove', '0')) === '1',
@@ -543,7 +543,7 @@ const server = http.createServer(async (req, res) => {
         const rowsIn = Array.isArray(b.rows) ? b.rows : null;
         if (!rowsIn) return sendJson(res, 400, { error: 'rows array required' });
         if (rowsIn.length > 5000) return sendJson(res, 400, { error: 'too many rows, max 5000 per request' });
-        const existing = await sql(`SELECT data FROM drivers`);
+        const existing = await sql(`SELECT data,created_at FROM drivers`);
         const seen = new Set();
         for (const r of existing) {
           try { const d = JSON.parse(r.data); seen.add(String(d.name || '').trim().toLowerCase() + '|' + String(d.whatsapp || '').replace(/\D/g, '')); } catch {}
@@ -578,7 +578,7 @@ const server = http.createServer(async (req, res) => {
       if (fm && req.method === 'POST') {
         const id = decodeURIComponent(fm[1]);
         const b = await readBody(req);
-        const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [id]);
+        const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=?`, [id]);
         if (!rows.length) return sendJson(res, 404, { error: 'driver not found' });
         let d;
         try { d = JSON.parse(rows[0].data); } catch { return sendJson(res, 500, { error: 'bad driver data' }); }
