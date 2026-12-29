@@ -126,7 +126,7 @@ const TEST_DRIVERS = [["Ahmed Ali Yaslam",25,"","Najran",17.4933,44.1277],["Moha
   id: 'test100-' + (i + 1), testBatch: TEST_BATCH_ID,
   name: t[0], ...(t[1] ? { age: t[1] } : {}), nationality: t[2],
   country: 'SA', city: t[3], vehicleType: 'sedan', vehicleModel: 'Toyota Yaris',
-  settlements: [], availableFrom: '', availableTo: '',
+  settlements: [],
   whatsapp: '966535001789', photo: '', vehiclePhoto: '/yaris.jpg', lat: t[4], lng: t[5],
 }));
 
@@ -166,7 +166,6 @@ function validateDriver(b) {
     country: clean(b.country, 4), city: clean(b.city, 60),
     vehicleType: clean(b.vehicleType, 20), vehicleModel: clean(b.vehicleModel, 80),
     settlements: Array.isArray(b.settlements) ? b.settlements.filter(s => ['daily', 'weekly', 'monthly'].includes(s.type) && Number(s.amount) > 0).map(s => ({ type: s.type, amount: Math.round(Number(s.amount)) })) : [],
-    availableFrom: clean(b.availableFrom, 10), availableTo: clean(b.availableTo, 10),
     whatsapp: clean(b.whatsapp, 20).replace(/[^\d]/g, ''),
     photo: cleanPhoto(b.photo), vehiclePhoto: cleanPhoto(b.vehiclePhoto) || '/yaris.jpg',
     // optional map location the driver chose to share; rounded to ~11m for privacy
@@ -320,7 +319,7 @@ function importDriver(row) {
     country: 'SA',
     city: hit ? hit[0] : cityRaw,
     vehicleType, vehicleModel,
-    settlements: [], availableFrom: '', availableTo: '',
+    settlements: [],
     whatsapp, photo: '', vehiclePhoto: DEFAULT_VEHICLE_PHOTO,
     ...(hit ? { lat: hit[1], lng: hit[2] } : {}),
     imported: true,
@@ -365,7 +364,7 @@ const server = http.createServer(async (req, res) => {
           if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
           return '"' + s.replace(/"/g, '""') + '"';
         };
-        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', '可工作开始日期', '可工作结束日期', 'WhatsApp', '纬度', '经度', '特别推荐', '置顶', '状态', '发布时间'];
+        const header = ['名字', '国籍', '年龄', '驾龄(年)', '国家', '城市', '车型', '车辆型号', '期望结算', '日结金额', '周结金额', '月结金额', 'WhatsApp', '纬度', '经度', '特别推荐', '置顶', '状态', '发布时间'];
         const lines = [header.map(csvCell).join(',')];
         for (const r of rows) {
           let d = {};
@@ -380,7 +379,7 @@ const server = http.createServer(async (req, res) => {
             countryNames[d.country] ? `${countryNames[d.country]} (${d.country})` : (d.country || ''),
             d.city || '', vehicleNames[d.vehicleType] || d.vehicleType || '', d.vehicleModel || '',
             settleText, amt('daily'), amt('weekly'), amt('monthly'),
-            d.availableFrom || '', d.availableTo || '长期', d.whatsapp || '', d.lat ?? '', d.lng ?? '',
+            d.whatsapp || '', d.lat ?? '', d.lng ?? '',
             d.featured ? '是' : '否', d.pinned ? '是' : '否',
             r.status === 'pending' ? '待审核' : '已上架', createdText,
           ].map(csvCell).join(','));
