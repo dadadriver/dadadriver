@@ -535,6 +535,17 @@ const server = http.createServer(async (req, res) => {
       const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; d.createdAt = Number(r.created_at) || null; return d; });
       return sendJson(res, 200, { drivers, total, limit, offset, hasMore: offset + drivers.length < total });
     }
+    if (p.startsWith('/api/drivers/') && req.method === 'GET') {
+      // Single approved driver by id, for share links /?driver=<id>
+      const id = decodeURIComponent(p.slice('/api/drivers/'.length));
+      if (!id || id.includes('/')) return sendJson(res, 404, { error: 'not found' });
+      const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=? AND status='approved'`, [id]);
+      if (!rows.length) return sendJson(res, 404, { error: 'not found' });
+      const d = JSON.parse(rows[0].data);
+      if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO;
+      d.createdAt = Number(rows[0].created_at) || null;
+      return sendJson(res, 200, { driver: d });
+    }
     if (p === '/api/drivers' && req.method === 'POST') {
       const d = validateDriver(await readBody(req));
       if (!d) return sendJson(res, 400, { error: 'missing required fields' });
