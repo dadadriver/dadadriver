@@ -441,6 +441,42 @@ function driverWhere(url, { admin = false } = {}) {
 }
 const DRIVER_ORDER = `ORDER BY COALESCE(json_extract(data,'$.pinned'),0) DESC, COALESCE(json_extract(data,'$.featured'),0) DESC, created_at DESC`;
 
+
+// Localized SEO landing pages: /zh /en /ar /ur serve the SPA with
+// language-specific title/meta/OG + canonical, so Google can show e.g.
+// an Arabic snippet for Arabic searches (hreflang points here).
+const LOCALE_PAGES = {
+  zh: { dir: 'ltr', ogLocale: 'zh_CN',
+    title: 'DaDadriver (DaDa Driver) | 中东带车司机·短期用车 Driver with Car in Saudi Arabia',
+    description: 'DaDadriver (DaDa Driver / dada driver) 中东带车司机免费平台：沙特利雅得、吉达等地短期用车，司机免费发布，WhatsApp 直接联系、不显示号码。' },
+  en: { dir: 'ltr', ogLocale: 'en_US',
+    title: 'Driver with Car in Saudi Arabia | DaDadriver (DaDa Driver)',
+    description: 'DaDadriver (DaDa Driver / dada driver) — find a driver with car in Saudi Arabia (Riyadh, Jeddah, Makkah, Madinah, Dammam), UAE, Qatar, Kuwait, Bahrain, Oman, Egypt and Jordan. Free to post, chat on WhatsApp, phone number never shown.' },
+  ar: { dir: 'rtl', ogLocale: 'ar_SA',
+    title: 'سائق مع سيارة في السعودية | DaDadriver',
+    description: 'DaDadriver (DaDa Driver) منصة مجانية للعثور على سائق مع سيارة في السعودية: الرياض، جدة، مكة، المدينة المنورة، الدمام، وفي الإمارات وقطر والكويت والبحرين وعمان ومصر والأردن. النشر مجاني والتواصل عبر واتساب دون إظهار الرقم.' },
+  ur: { dir: 'rtl', ogLocale: 'ur_PK',
+    title: 'سعودی عرب میں گاڑی کے ساتھ ڈرائیور | DaDadriver',
+    description: 'DaDadriver (DaDa Driver) سعودی عرب میں گاڑی کے ساتھ ڈرائیور تلاش کرنے کا مفت پلیٹ فارم: ریاض، جدہ، مکہ، مدینہ، دمام، نیز متحدہ عرب امارات، قطر، کویت، بحرین، عمان، مصر اور اردن۔ اشتہار مفت، رابطہ واٹس ایپ پر، نمبر ظاہر نہیں ہوتا۔' },
+};
+function escAttr(v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function localizedIndex(lang) {
+  const L = LOCALE_PAGES[lang];
+  let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const url = 'https://dadadriver.onrender.com/' + lang;
+  html = html.replace(/<html lang="[^"]*" dir="[^"]*">/, `<html lang="${lang}" dir="${L.dir}">`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escAttr(L.title)}</title>`);
+  html = html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(L.description)}">`);
+  html = html.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`);
+  html = html.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escAttr(L.title)}">`);
+  html = html.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escAttr(L.description)}">`);
+  html = html.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`);
+  html = html.replace(/<meta property="og:locale" content="[^"]*">/, `<meta property="og:locale" content="${L.ogLocale}">`);
+  html = html.replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${escAttr(L.title)}">`);
+  html = html.replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${escAttr(L.description)}">`);
+  return html;
+}
+
 // ---------- server ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon' };
 
@@ -448,8 +484,13 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
-    if ((p === '/' || p === '/index.html') && req.method === 'GET') {
+    const localeMatch = p.match(/^\/(zh|en|ar|ur)\/?$/);
+    if ((p === '/' || p === '/index.html' || localeMatch) && req.method === 'GET') {
       try { await countVisit(req); } catch (e) { console.error('visit count failed', e); }
+    }
+    if (localeMatch && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+      return res.end(localizedIndex(localeMatch[1]));
     }
     // SEO: robots.txt + sitemap.xml + favicon
     if (p === '/robots.txt' && req.method === 'GET') {
@@ -458,10 +499,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/sitemap.xml' && req.method === 'GET') {
       const lastmod = new Date().toISOString().slice(0, 10);
-      const urls = ['/', '/?lang=zh', '/?lang=en', '/?lang=ar', '/?lang=ur'];
+      const urls = ['/', '/zh', '/en', '/ar', '/ur'];
       const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
         urls.map(u => '  <url><loc>https://dadadriver.onrender.com' + u.replace(/&/g, '&amp;') + '</loc><lastmod>' + lastmod + '</lastmod><changefreq>daily</changefreq><priority>' + (u === '/' ? '1.0' : '0.8') + '</priority>' +
-          ['zh', 'en', 'ar', 'ur'].map(l => '<xhtml:link rel="alternate" hreflang="' + l + '" href="https://dadadriver.onrender.com/?lang=' + l + '"/>').join('') +
+          ['zh', 'en', 'ar', 'ur'].map(l => '<xhtml:link rel="alternate" hreflang="' + l + '" href="https://dadadriver.onrender.com/' + l + '"/>').join('') +
           '<xhtml:link rel="alternate" hreflang="x-default" href="https://dadadriver.onrender.com/"/></url>').join('\n') +
         '\n</urlset>\n';
       res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
