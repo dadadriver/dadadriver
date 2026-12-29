@@ -113,7 +113,7 @@ h2.count span{color:#5a6b85;font-size:15px;font-weight:400}
 .share-menu button{background:none;border:0;text-align:start;padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit;color:#123}
 .share-menu button:hover{background:#eef3fb}
 .share-row{margin-top:12px}
-.wa{display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;margin-top:14px;text-decoration:none;font-size:15px}
+.wa{display:block;width:100%;border:0;cursor:pointer;font-family:inherit;box-sizing:border-box;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;margin-top:14px;text-decoration:none;font-size:15px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #dde6f5;display:flex;z-index:20}
 nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:13px;color:#5a6b85;cursor:pointer}
 nav button.on{color:#0b5ed7;font-weight:700}
@@ -307,6 +307,7 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       <button class="btn blue" id="ad-save" style="margin:6px 0 4px"></button>
       <div class="sub" id="ad-result" style="margin-top:8px"></div>
     </div>
+    <div class="switch"><span id="city-admin-toggle-label"></span><input type="checkbox" id="city-admin-toggle"></div><div class="stats-title" id="city-manager-admin-title"></div><div id="admin-city-managers"></div>
     <div class="stats-title" id="merchant-admin-title"></div>
     <div id="admin-ads"></div>
     <input type="text" id="admin-search" style="margin:0 0 10px">
@@ -314,6 +315,27 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     <div id="admin-list"></div>
     <button class="btn ghost hidden" id="admin-more" style="margin:4px 0 14px"></button>
   </div>
+</main></section>
+
+<section id="view-cityadmin" class="hidden"><main>
+  <h2 class="count" data-i18n="navCityAdmin"></h2>
+  <div class="admin-item">
+    <div class="name" data-i18n="cityAdminLoginTitle"></div>
+    <p class="privacy" data-i18n="cityAdminLoginHint"></p>
+    <label data-i18n="cityAdminPassword"></label><input type="password" id="city-admin-login-pass">
+    <button class="btn blue" id="city-admin-login-btn" data-i18n="cityAdminLogin"></button>
+    <div class="sub" id="city-admin-login-status" style="margin-top:8px"></div>
+  </div>
+  <form id="city-admin-apply-form" class="admin-item">
+    <div class="name" data-i18n="cityAdminApplyTitle"></div>
+    <p class="privacy" data-i18n="cityAdminApplyHint"></p>
+    <label data-i18n="name"></label><input type="text" id="ca-name" required maxlength="60">
+    <label data-i18n="whatsapp"></label><input type="tel" id="ca-whatsapp" required placeholder="+966 5xxxxxxxx">
+    <div class="two"><div><label data-i18n="country"></label><select id="ca-country"></select></div>
+    <div><label data-i18n="city"></label><select id="ca-city"></select></div></div>
+    <label data-i18n="cityAdminSetPassword"></label><input type="password" id="ca-password" required minlength="4" maxlength="64">
+    <button class="btn blue" type="submit" data-i18n="cityAdminApply"></button>
+  </form>
 </main></section>
 
 <footer class="seo-footer">
@@ -333,6 +355,7 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   <button data-view="home" data-map-mode="1"><span class="ic">🗺</span><span data-i18n="navMap"></span></button>
   <button data-view="publish" class="pub"><span class="ic">+</span><span data-i18n="navPublish"></span></button>
   <button data-view="admin"><span class="ic">◉</span><span data-i18n="navAdmin"></span></button>
+  <button data-view="cityadmin" id="nav-cityadmin" class="hidden"><span class="ic">🏙</span><span data-i18n="navCityAdmin"></span></button>
 </nav>
 
 <script>
@@ -364,6 +387,14 @@ en:{navMap:'Map',listView:'☰ List',mapView:'🗺 Map',locateMe:'📍 Locate me
 ar:{navMap:'الخريطة',listView:'☰ قائمة',mapView:'🗺 خريطة',locateMe:'📍 حدد موقعي وأظهر القريبين',locating:'جارٍ تحديد الموقع…',locFailed:'فشل تحديد الموقع. اسمح بصلاحية الموقع.',nearbyTitle:'السائقون القريبون (حسب المسافة)',mapDriversTitle:'السائقون على الخريطة',noMapDrivers:'لا يوجد سائقون بموقع ضمن التصفية الحالية. يظهر السائق هنا إذا اختار موقعاً عند النشر.',away:'منك',pickLocation:'موقعي (اختياري)',chooseOnMap:'🗺 اختر على الخريطة',useMyLocation:'📍 استخدم موقعي الحالي',clearLocation:'مسح الموقع',tapMapToPick:'اضغط على الخريطة لوضع علامة، واسحبها للضبط',locationSet:'تم تعيين الموقع. يمكن للعملاء رؤية منطقتك على الخريطة.',locationPrivacy:'الخصوصية: يظهر فقط الموقع الذي تختار مشاركته (بدقة الحي تقريباً). النشر بدون موقع ممكن.',mapPrivacy:'تعرض الخريطة فقط المواقع التي اختار السائقون مشاركتها. اضغط على علامة للتفاصيل.',business:'شراكة تجارية',shareLink:'مشاركة الرابط',featured:'⭐ موصى به بشكل خاص',pinned:'📌 مثبت في الأعلى',flagFailed:'فشل التحديث، سجل الدخول مرة أخرى',tagline:'سائقون مع سيارات في الشرق الأوسط · تأجير قصير الأجل — مجاناً بالكامل، تحدث عبر واتساب، الرقم مخفي',search:'ابحث عن مدينة أو سيارة أو اسم سائق…',trust1:'✓ النشر مجاني للسائقين',trust2:'💬 اضغط للمحادثة على واتساب',trust3:'🛡 الرقم لا يظهر أبداً',allCountries:'كل الدول',allCities:'كل المدن',allSettle:'كل طرق الدفع',daily:'يومي',weekly:'أسبوعي',monthly:'شهري',allVehicle:'كل السيارات',yearsAny:'أي خبرة',yearsPlus:'+ سنوات قيادة',listTitle:'كل السائقين مع سيارات',driversUnit:'سائق',empty:'لا يوجد سائقون مطابقون. جرّب تصفية أخرى.',navHome:'الرئيسية',navFind:'ابحث عن سائق',navPublish:'انشر',navAdmin:'حسابي/الإدارة',pubTitle:'انشر معلوماتي (مجاناً)',name:'الاسم',nationality:'الجنسية',age:'العمر',drivingYears:'سنوات القيادة',vehicleType:'نوع السيارة',vehicleModel:'موديل السيارة',country:'الدولة',city:'المدينة',otherCity:'أخرى',settlement:'المبلغ المتوقع (اتركه فارغاً = قابل للتفاوض)',perDaily:'يوم',perWeekly:'أسبوع',perMonthly:'شهر',whatsapp:'رقم واتساب (لا يظهر)',photo:'صورتك',vehiclePhoto:'صورة السيارة',submit:'إرسال',submittedPending:'تم الإرسال! سيظهر بعد المراجعة.',submittedLive:'تم الإرسال وهو منشور الآن!',adminTitle:'مراجعة الإدارة',adminPassword:'كلمة مرور الإدارة',login:'دخول الإدارة',autoApprove:'الموافقة التلقائية (النشر فوراً)',approveAll:'الموافقة على كل المعلقة',downloadDrivers:'⬇ تنزيل معلومات السائقين (CSV/Excel)',downloadFailed:'فشل التنزيل، سجل الدخول مرة أخرى',approve:'موافقة ونشر',del:'حذف',pending:'قيد المراجعة',approved:'منشور',sample:'مثال',waChat:'محادثة واتساب',yearsOld:'سنة',driveYears:'سنوات قيادة',from:'من',longTerm:'طويل الأجل',close:'إغلاق',wrongPass:'كلمة المرور غير صحيحة',sedan:'سيدان',suv:'دفع رباعي',van:'فان',truck:'شاحنة',nocar:'بدون سيارة',amount:'المبلغ',negotiable:'قابل للتفاوض',testBatch:'دفعة اختبار',importTitle:'⬆ رفع جماعي للسائقين (Excel/CSV)',importHint:'الأعمدة: الاسم / الجوال / العمر / الجنسية / المدينة / نوع السيارة. الدولة الافتراضية السعودية، والمكرر (نفس الاسم والرقم) يتم تخطيه، وصورة يارس افتراضية عند عدم وجود صورة. بحد أقصى 5000 صف في الطلب، والملفات الأكبر تُرسل على دفعات.',importBtn:'رفع واستيراد',importTemplate:'⬇ تنزيل قالب الاستيراد (CSV)',importNoFile:'اختر ملف Excel/CSV أولاً',importParsing:'جارٍ تحليل الملف…',importing:'جارٍ الاستيراد',importDone:'اكتمل: تم استيراد {ok}، وتخطي {skip} ({dup} مكرر، {bad} غير صالح)، و{nc} بدون إحداثيات مدينة (تم استيرادهم، لا يظهرون على الخريطة)',importFailed:'فشل الاستيراد. تحقق من الملف أو سجل الدخول مرة أخرى.',importNoRows:'لم يتم العثور على صفوف بيانات. العناوين: الاسم/الجوال/العمر/الجنسية/المدينة/نوع السيارة',defaultVehiclePhoto:'إذا لم تُرفع صورة سيارة، تظهر صورة يارس افتراضية',loadingMore:'جارٍ التحميل…',loadMore:'تحميل المزيد',mapCapped:'تعرض الخريطة أول 500 سائق بموقع ضمن التصفية الحالية. ضيّق التصفية (اختر مدينة) لرؤية أدق.',adminSearch:'ابحث عن اسم / مدينة / جوال…',showing:'عرض {n} من {total}',statsTitle:'📊 الإحصائيات',visitsTotal:'إجمالي الزيارات',visitsToday:'زيارات اليوم',driversTotal:'إجمالي السائقين',todayNew:'جديد اليوم',selfPublished:'نشر ذاتي',importedCount:'استيراد جماعي',sampleCount:'أمثلة',testBatchCount:'دفعة اختبار',postedOn:'نُشر في',postedToday:'نُشر اليوم',postedYesterday:'نُشر أمس',postedDaysAgo:'نُشر قبل {n} أيام',adLabel:'إعلان',adDefaultTitle:'📣 مساحة إعلانية',adDefaultText:'هذه مساحة إعلانية في الصفحة الرئيسية لـ DaDadriver، تظهر كل 10 سائقين. تواصل معنا للشراكة والإعلان.',adCta:'تواصل عبر واتساب',adAdminTitle:'📣 إعلان الصفحة الرئيسية (إعلان كل 10 سائقين)',adAdminHint:'اترك العنوان/النص فارغاً للنص الافتراضي بأربع لغات. الصورة: رابط أو رفع. الرابط افتراضياً واتساب الأعمال.',adEnabled:'تفعيل الإعلان',adTitleLabel:'عنوان الإعلان (فارغ = افتراضي)',adTextLabel:'نص الإعلان (فارغ = افتراضي)',adImageLabel:'صورة الإعلان: رابط أو رفع',adImageClear:'مسح الصورة',adLinkLabel:'الرابط',adSave:'حفظ الإعلان',adSaved:'تم حفظ الإعلان. حدّث الصفحة الرئيسية لرؤيته.',adSaveFailed:'فشل الحفظ. سجل الدخول مرة أخرى.',pubDriver:'انشر سائقاً',pubMerchant:'📣 انشر إعلان تاجر',merchantPhoto:'صورة الإعلان',merchantDesc:'وصف الإعلان',merchantWa:'رقم أو رابط واتساب',merchantHint:'يُراجع من الإدارة، وبعد الموافقة يظهر بالتناوب في مساحة الإعلان كل 10 سائقين ويفتح واتساب عند الضغط.',merchantSubmit:'إرسال إعلان التاجر',merchantSubmitted:'تم إرسال الإعلان! سيظهر بعد المراجعة.',merchantAdminTitle:'📣 مراجعة إعلانات التجار',merchantPending:'قيد المراجعة',merchantLive:'يُعرض',merchantOff:'معطّل',share:'مشاركة',shareSys:'مشاركة…',shareWa:'مشاركة عبر واتساب',copyLink:'نسخ الرابط',linkCopied:'تم نسخ الرابط'},
 ur:{navMap:'نقشہ',listView:'☰ فہرست',mapView:'🗺 نقشہ',locateMe:'📍 میرا مقام، قریبی ڈرائیور دکھائیں',locating:'مقام تلاش ہو رہا ہے…',locFailed:'مقام ناکام۔ براہ کرم مقام کی اجازت دیں۔',nearbyTitle:'قریبی ڈرائیور (فاصلے کے مطابق)',mapDriversTitle:'نقشے پر ڈرائیور',noMapDrivers:'موجودہ فلٹر میں مقام والے ڈرائیور نہیں۔ ڈرائیور یہاں تب آتا ہے جب شائع کرتے وقت مقام چنے۔',away:'آپ سے',pickLocation:'میرا مقام (اختیاری)',chooseOnMap:'🗺 نقشے پر چنیں',useMyLocation:'📍 میرا موجودہ مقام استعمال کریں',clearLocation:'مقام صاف کریں',tapMapToPick:'نقشے پر دبائیں، پن لگائیں اور گھسیٹ کر درست کریں',locationSet:'مقام مقرر ہو گیا۔ گاہک نقشے پر آپ کا علاقہ دیکھ سکتے ہیں۔',locationPrivacy:'رازداری: صرف وہی مقام ظاہر ہوتا ہے جو آپ خود شیئر کریں (تقریباً محلے کی درستگی)۔ بغیر مقام شائع کرنا بھی ٹھیک ہے۔',mapPrivacy:'نقشہ صرف وہ مقامات دکھاتا ہے جو ڈرائیوروں نے خود شیئر کیے۔ تفصیل کے لیے پن دبائیں۔',business:'کاروباری رابطہ',shareLink:'لنک شیئر کریں',featured:'⭐ خصوصی تجویز',pinned:'📌 اوپر پن کیا گیا',flagFailed:'اپ ڈیٹ ناکام، دوبارہ لاگ ان کریں',tagline:'مشرق وسطیٰ میں گاڑی سمیت ڈرائیور · قلیل مدتی — بالکل مفت، واٹس ایپ پر بات کریں، نمبر ظاہر نہیں ہوتا',search:'شہر، گاڑی یا ڈرائیور کا نام تلاش کریں…',trust1:'✓ ڈرائیوروں کے لیے مفت',trust2:'💬 واٹس ایپ پر بات کرنے کے لیے دبائیں',trust3:'🛡 فون نمبر کبھی ظاہر نہیں ہوتا',allCountries:'تمام ممالک',allCities:'تمام شہر',allSettle:'تمام ادائیگی کی اقسام',daily:'روزانہ',weekly:'ہفتہ وار',monthly:'ماہانہ',allVehicle:'تمام گاڑیاں',yearsAny:'کوئی بھی تجربہ',yearsPlus:'+ سال ڈرائیونگ',listTitle:'گاڑی سمیت تمام ڈرائیور',driversUnit:'ڈرائیور',empty:'کوئی ڈرائیور نہیں ملا۔ فلٹر بدلیں۔',navHome:'ہوم',navFind:'ڈرائیور تلاش کریں',navPublish:'شائع کریں',navAdmin:'میرا/انتظامیہ',pubTitle:'میری معلومات شائع کریں (مفت)',name:'نام',nationality:'قومیت',age:'عمر',drivingYears:'ڈرائیونگ کے سال',vehicleType:'گاڑی کی قسم',vehicleModel:'گاڑی کا ماڈل',country:'ملک',city:'شہر',otherCity:'دیگر',settlement:'متوقع رقم (خالی = قابلِ گفت و شنید)',perDaily:'دن',perWeekly:'ہفتہ',perMonthly:'مہینہ',whatsapp:'واٹس ایپ نمبر (ظاہر نہیں ہوتا)',photo:'آپ کی تصویر',vehiclePhoto:'گاڑی کی تصویر',submit:'جمع کرائیں',submittedPending:'جمع ہو گیا! جائزے کے بعد ظاہر ہوگا۔',submittedLive:'جمع ہو گیا اور اب شائع ہے!',adminTitle:'انتظامی جائزہ',adminPassword:'انتظامی پاس ورڈ',login:'انتظامیہ میں داخل ہوں',autoApprove:'خودکار منظوری (فوراً شائع)',approveAll:'تمام زیر التوا منظور کریں',downloadDrivers:'⬇ ڈرائیور کی معلومات ڈاؤن لوڈ کریں (CSV/Excel)',downloadFailed:'ڈاؤن لوڈ ناکام، دوبارہ لاگ ان کریں',approve:'منظور کریں',del:'حذف کریں',pending:'زیر التوا',approved:'شائع شدہ',sample:'مثال',waChat:'واٹس ایپ پر بات کریں',yearsOld:'سال',driveYears:'سال ڈرائیونگ',from:'سے',longTerm:'طویل مدت',close:'بند کریں',wrongPass:'غلط پاس ورڈ',sedan:'سیڈان',suv:'ایس یو وی',van:'وین',truck:'ٹرک',nocar:'بغیر گاڑی',amount:'رقم',negotiable:'قابلِ گفت و شنید',testBatch:'ٹیسٹ بیچ',importTitle:'⬆ ڈرائیور بلک اپ لوڈ (Excel/CSV)',importHint:'کالم: نام / موبائل / عمر / قومیت / شہر / گاڑی کی قسم۔ ملک پہلے سے سعودی عرب، دہرائے گئے (ایک نام+نمبر) چھوڑ دیے جاتے ہیں، تصویر نہ ہو تو پہلے سے یارس تصویر۔ فی درخواست زیادہ سے زیادہ 5000 قطاریں، بڑی فائلیں بیچوں میں بھیجی جاتی ہیں۔',importBtn:'اپ لوڈ اور درآمد کریں',importTemplate:'⬇ درآمدی ٹیمپلیٹ ڈاؤن لوڈ کریں (CSV)',importNoFile:'پہلے Excel/CSV فائل منتخب کریں',importParsing:'فائل پڑھی جا رہی ہے…',importing:'درآمد ہو رہا ہے',importDone:'مکمل: {ok} درآمد، {skip} چھوڑے گئے ({dup} دہرائے، {bad} غلط)، {nc} شہر کے نقاط کے بغیر (درآمد شدہ، نقشے پر نہیں)',importFailed:'درآمد ناکام۔ فائل چیک کریں یا دوبارہ لاگ ان کریں۔',importNoRows:'ڈیٹا کی قطاریں نہیں ملیں۔ سرخیاں: نام/موبائل/عمر/قومیت/شہر/گاڑی',defaultVehiclePhoto:'گاڑی کی تصویر اپ لوڈ نہ ہو تو پہلے سے یارس تصویر دکھائی جاتی ہے',loadingMore:'لوڈ ہو رہا ہے…',loadMore:'مزید لوڈ کریں',mapCapped:'نقشہ موجودہ فلٹر کے پہلے 500 مقام والے ڈرائیور دکھاتا ہے۔ بہتر منظر کے لیے فلٹر محدود کریں (شہر چنیں)۔',adminSearch:'نام / شہر / موبائل تلاش کریں…',showing:'{total} میں سے {n} دکھائے گئے',statsTitle:'📊 اعداد و شمار',visitsTotal:'کل وزٹ',visitsToday:'آج کے وزٹ',driversTotal:'کل ڈرائیور',todayNew:'آج نئے',selfPublished:'خود شائع',importedCount:'بلک درآمد',sampleCount:'مثالیں',testBatchCount:'ٹیسٹ بیچ',postedOn:'شائع شدہ',postedToday:'آج شائع ہوا',postedYesterday:'کل شائع ہوا',postedDaysAgo:'{n} دن پہلے شائع ہوا',adLabel:'اشتہار',adDefaultTitle:'📣 اشتہار کی جگہ',adDefaultText:'یہ DaDadriver ہوم پیج کی اشتہاری جگہ ہے، ہر 10 ڈرائیوروں کے بعد دکھائی دیتی ہے۔ کاروبار اور اشتہار کے لیے رابطہ کریں۔',adCta:'واٹس ایپ پر رابطہ کریں',adAdminTitle:'📣 ہوم اشتہار (ہر 10 ڈرائیوروں پر 1 اشتہار)',adAdminHint:'عنوان/متن خالی چھوڑیں تو چار زبانوں کا پہلے سے طے شدہ اشتہار دکھے گا۔ تصویر: URL یا اپ لوڈ۔ لنک پہلے سے کاروباری واٹس ایپ ہے۔',adEnabled:'اشتہار فعال کریں',adTitleLabel:'اشتہار کا عنوان (خالی = پہلے سے طے شدہ)',adTextLabel:'اشتہار کا متن (خالی = پہلے سے طے شدہ)',adImageLabel:'اشتہار کی تصویر URL یا اپ لوڈ',adImageClear:'تصویر صاف کریں',adLinkLabel:'لنک',adSave:'اشتہار محفوظ کریں',adSaved:'اشتہار محفوظ ہو گیا۔ دیکھنے کے لیے ہوم پیج تازہ کریں۔',adSaveFailed:'محفوظ کرنا ناکام۔ دوبارہ لاگ ان کریں۔',pubDriver:'ڈرائیور شائع کریں',pubMerchant:'📣 تاجر اشتہار شائع کریں',merchantPhoto:'اشتہار کی تصویر',merchantDesc:'اشتہار کی تفصیل',merchantWa:'واٹس ایپ نمبر یا لنک',merchantHint:'منتظم جائزہ لے گا۔ منظور ہونے پر یہ ہر 10 ڈرائیوروں کی اشتہاری جگہ میں باری باری دکھے گا اور دبانے پر واٹس ایپ کھلے گا۔',merchantSubmit:'تاجر اشتہار جمع کرائیں',merchantSubmitted:'اشتہار جمع ہو گیا! جائزے کے بعد دکھے گا۔',merchantAdminTitle:'📣 تاجر اشتہارات کا جائزہ',merchantPending:'زیر التوا',merchantLive:'دکھ رہا ہے',merchantOff:'بند ہے',share:'شیئر کریں',shareSys:'شیئر کریں…',shareWa:'واٹس ایپ پر شیئر کریں',copyLink:'لنک کاپی کریں',linkCopied:'لنک کاپی ہو گیا'},
 };
+Object.assign(I18N.zh,{navCityAdmin:'城市管理员',cityAdminLoginTitle:'城市管理员登录',cityAdminLoginHint:'审核通过后，每次打开网站输入一次自己的密码，即可联系你管理城市的司机。',cityAdminPassword:'我的密码',cityAdminLogin:'登录解锁',cityAdminApplyTitle:'申请城市管理员',cityAdminApplyHint:'填写名字、WhatsApp、国家、城市并设置密码，提交后等待管理员审核。',cityAdminSetPassword:'设置我的密码（4-64位）',cityAdminApply:'提交申请',cityAdminSubmitted:'申请提交成功！审核通过后用你设置的密码登录。',cityAdminLoginOk:'登录成功，已解锁：',cityAdminLocked:'该城市司机需城市管理员登录后才能联系',cityAdminAdminTitle:'🏙 城市管理员申请审核',reject:'拒绝',rejected:'已拒绝'});
+Object.assign(I18N.en,{navCityAdmin:'City admin',cityAdminLoginTitle:'City admin login',cityAdminLoginHint:'After approval, enter your password once each time you open the site to contact drivers in your city.',cityAdminPassword:'My password',cityAdminLogin:'Log in & unlock',cityAdminApplyTitle:'Apply as city admin',cityAdminApplyHint:'Enter name, WhatsApp, country, city and set a password. Admin will review your application.',cityAdminSetPassword:'Set my password (4-64 chars)',cityAdminApply:'Submit application',cityAdminSubmitted:'Application submitted! Log in with your password after approval.',cityAdminLoginOk:'Logged in, unlocked: ',cityAdminLocked:'Drivers in this city can only be contacted by the logged-in city admin',cityAdminAdminTitle:'🏙 City admin applications',reject:'Reject',rejected:'Rejected'});
+Object.assign(I18N.ar,{navCityAdmin:'مسؤول المدينة',cityAdminLoginTitle:'دخول مسؤول المدينة',cityAdminLoginHint:'بعد الموافقة، أدخل كلمة مرورك مرة واحدة عند فتح الموقع للتواصل مع سائقي مدينتك.',cityAdminPassword:'كلمة مروري',cityAdminLogin:'دخول وفتح',cityAdminApplyTitle:'طلب مسؤول مدينة',cityAdminApplyHint:'أدخل الاسم وواتساب والدولة والمدينة وعيّن كلمة مرور، ثم انتظر مراجعة الإدارة.',cityAdminSetPassword:'عيّن كلمة مروري (4-64)',cityAdminApply:'إرسال الطلب',cityAdminSubmitted:'تم إرسال الطلب! سجل الدخول بكلمة مرورك بعد الموافقة.',cityAdminLoginOk:'تم الدخول، تم الفتح: ',cityAdminLocked:'لا يمكن التواصل مع سائقي هذه المدينة إلا لمسؤول المدينة المسجل',cityAdminAdminTitle:'🏙 طلبات مسؤولي المدن',reject:'رفض',rejected:'مرفوض'});
+Object.assign(I18N.ur,{navCityAdmin:'شہر منتظم',cityAdminLoginTitle:'شہر منتظم لاگ ان',cityAdminLoginHint:'منظوری کے بعد، ویب سائٹ کھولنے پر ایک بار اپنا پاس ورڈ درج کریں اور اپنے شہر کے ڈرائیوروں سے رابطہ کریں۔',cityAdminPassword:'میرا پاس ورڈ',cityAdminLogin:'لاگ ان اور کھولیں',cityAdminApplyTitle:'شہر منتظم کی درخواست',cityAdminApplyHint:'نام، واٹس ایپ، ملک، شہر درج کریں اور پاس ورڈ مقرر کریں، پھر منتظم کے جائزے کا انتظار کریں۔',cityAdminSetPassword:'میرا پاس ورڈ مقرر کریں (4-64)',cityAdminApply:'درخواست جمع کرائیں',cityAdminSubmitted:'درخواست جمع ہو گئی! منظوری کے بعد اپنے پاس ورڈ سے لاگ ان کریں۔',cityAdminLoginOk:'لاگ ان ہو گیا، کھل گیا: ',cityAdminLocked:'اس شہر کے ڈرائیوروں سے صرف لاگ ان شدہ شہر منتظم رابطہ کر سکتا ہے',cityAdminAdminTitle:'🏙 شہر منتظم درخواستیں',reject:'مسترد کریں',rejected:'مسترد'});
+Object.assign(I18N.zh,{cityAdminToggle:'城市管理员功能（关闭时不显示申请入口、不锁WhatsApp）'});
+Object.assign(I18N.en,{cityAdminToggle:'City admin feature (off: no application entry, WhatsApp unlocked)'});
+Object.assign(I18N.ar,{cityAdminToggle:'ميزة مسؤول المدينة (إيقاف: لا طلب ولا قفل واتساب)'});
+Object.assign(I18N.ur,{cityAdminToggle:'شہر منتظم فیچر (بند: درخواست نہیں، واٹس ایپ کھلا)'});
 let lang=(location.pathname.match(/^\/(zh|en|ar|ur)\/?$/)||[])[1]||(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
 if(!['ar','en','ur','zh'].includes(lang)){const saved=localStorage.getItem('dadadriver-lang');lang=['ar','en','ur','zh'].includes(saved)?saved:'ar';}
 let drivers=[], totalDrivers=0, listLoading=false, listSeq=0;
@@ -390,6 +421,19 @@ function payTags(d){const ss=d.settlements||[];return ss.length?ss.map(s=>`<span
 function flagBadges(d){return (d.featured||d.pinned)?`<div class="badges">${d.pinned?`<span class="badge pinned">${t('pinned')}</span>`:''}${d.featured?`<span class="badge featured">${t('featured')}</span>`:''}</div>`:''}
 function flagTags(d){return `${d.pinned?`<span class="tag pinned">${t('pinned')}</span>`:''}${d.featured?`<span class="tag featured">${t('featured')}</span>`:''}`}
 function waLink(d){return `https://wa.me/${d.whatsapp}?text=${encodeURIComponent('Hello, I saw your profile on DaDadriver.')}`}
+let cityAdminTokens=[];try{cityAdminTokens=JSON.parse(sessionStorage.getItem('dadadriver-city-admin-tokens')||'[]')}catch(e){}
+async function contactDriver(id){
+  let d=findDriver(id);
+  if(!d){try{const r=await fetch('/api/drivers/'+encodeURIComponent(id));if(r.ok)d=(await r.json()).driver}catch(e){}}
+  if(!d)return;
+  if(d.whatsapp&&!d.contactLocked){window.open(waLink(d),'_blank','noopener');return}
+  try{
+    const res=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({driverId:id,tokens:cityAdminTokens})});
+    const data=await res.json();
+    if(res.ok&&data.whatsapp){window.open('https://wa.me/'+data.whatsapp+'?text='+encodeURIComponent('Hello, I saw your profile on DaDadriver.'),'_blank','noopener');return}
+  }catch(e){}
+  toast(t('cityAdminLocked'));showView('cityadmin');
+}
 
 function renderLangs(){
   $('#langs').innerHTML=[['ar','العربية'],['en','English'],['ur','اردو'],['zh','中文']].map(([k,label])=>`<button data-lang="${k}" class="${k===lang?'on':''}">${label}</button>`).join('');
@@ -504,7 +548,7 @@ function renderList(){
        <div class="tags">${d.nationality?`<span class="tag">${esc(d.nationality)}</span>`:''}${d.age?`<span class="tag">${d.age} ${t('yearsOld')}</span>`:''}${d.drivingYears?`<span class="tag">${d.drivingYears} ${t('driveYears')}</span>`:''}<span class="tag">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</span>${payTags(d)}${shareBtnHtml(d)}</div>
        ${postedText(d)?`<div class="sub" style="margin-top:8px">🕐 ${postedText(d)}</div>`:''}
        ${driverDist(d)!=null?`<div class="sub" style="margin-top:8px"><span class="dist">${fmtDist(driverDist(d))} ${t('away')}</span></div>`:''}
-       <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t('waChat')}</a>
+       <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>
      </div>
    </article>`);
   // ad slot after every 10 driver cards (10th, 20th, ...); list is the
@@ -563,7 +607,7 @@ async function renderMap(){
       `<div class="sub">${cityName(d.city)} · ${countryName(d.country)}${dist!=null?` · ${fmtDist(dist)} ${t('away')}`:''}</div>`+
       `<div class="sub">${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</div>`+
       (price?`<div class="sub">${price}</div>`:'')+
-      `<a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">${t('waChat')}</a>`);
+      `<button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>`);
   });
   if(myLoc){
     bounds.push([myLoc.lat,myLoc.lng]);
@@ -585,7 +629,7 @@ async function renderMap(){
         ${dist!=null?`<span class="dist">${fmtDist(dist)}</span>`:''}
       </div>
       <div class="tags">${flagTags(d)}${payTags(d)}</div>
-      <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t('waChat')}</a>
+      <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>
     </div>`).join('');
   document.querySelectorAll('.near-item').forEach(c=>c.onclick=()=>showDetail(findDriver(c.dataset.id)));
 }
@@ -662,7 +706,7 @@ function showDetail(d){
       ${driverDist(d)!=null?`<div class="kv"><b>📍</b><span>${fmtDist(driverDist(d))} ${t('away')}</span></div>`:''}
     </div>
     <div class="share-row">${shareBtnHtml(d)}</div>
-    <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">${t('waChat')}</a>
+    <button type="button" class="wa" onclick="event.stopPropagation();contactDriver(\'${d.id}\')">${d.contactLocked?\'🔒 \':\'\'}${t(\'waChat\')}</button>
     <button class="btn ghost" onclick="document.querySelector('#detail').classList.remove('open')">${t('close')}</button>`;
   $('#detail').classList.add('open');
 }
@@ -808,6 +852,35 @@ $('#merchant-form').addEventListener('submit',async e=>{
   else toast('Error: '+res.status);
 });
 
+// city admin apply/login
+function fillCityAdmin(){
+  const pc=$('#ca-country').value,pcity=$('#ca-city').value;
+  $('#ca-country').innerHTML=Object.keys(COUNTRIES).map(c=>`<option value="${c}" ${c===pc?'selected':''}>${countryName(c)}</option>`).join('');
+  const c=$('#ca-country').value||'SA';
+  const cities=[...COUNTRIES[c].cities,'Other'];
+  $('#ca-city').innerHTML=cities.map(x=>`<option value="${x}" ${x===pcity?'selected':''}>${cityName(x)}</option>`).join('');
+}
+$('#ca-country').addEventListener('change',()=>{$('#ca-city').value='';fillCityAdmin()});
+$('#city-admin-apply-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const country=$('#ca-country').value;
+  let wa=$('#ca-whatsapp').value.replace(/[^\d]/g,'');
+  if(wa.startsWith('0'))wa=COUNTRIES[country].dial+wa.slice(1);
+  const res=await fetch('/api/city-admin/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#ca-name').value.trim(),whatsapp:wa,country,city:$('#ca-city').value,password:$('#ca-password').value})});
+  if(res.ok){toast(t('cityAdminSubmitted'));e.target.reset();fillCityAdmin()}else toast('Error: '+res.status);
+});
+$('#city-admin-login-btn').onclick=async()=>{
+  const res=await fetch('/api/city-admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#city-admin-login-pass').value})});
+  const data=await res.json().catch(()=>({}));
+  if(res.ok){
+    cityAdminTokens=(data.cities||[]).map(c=>c.token);
+    sessionStorage.setItem('dadadriver-city-admin-tokens',JSON.stringify(cityAdminTokens));
+    const names=(data.cities||[]).map(c=>cityName(c.city)+' · '+countryName(c.country)).join(', ');
+    $('#city-admin-login-status').textContent=t('cityAdminLoginOk')+names;
+    toast(t('cityAdminLoginOk')+names);showView('home');
+  }else toast(t('wrongPass'));
+};
+
 // admin
 let adminPass=sessionStorage.getItem('dadadriver-admin')||'';
 async function adminFetch(path,opts={}){
@@ -847,7 +920,7 @@ async function loadAdmin(reset=true){
     if(reset)adminDrivers=data.drivers||[];
     else{const seen=new Set(adminDrivers.map(d=>d.id));for(const d of (data.drivers||[]))if(!seen.has(d.id)){adminDrivers.push(d);seen.add(d.id)}}
     renderAdminList();
-    if(reset){loadAdminStats();loadAdminAd();loadAdminAds()}
+    if(reset){loadAdminStats();loadAdminAd();loadAdminAds();loadAdminCityManagers()}
     return true;
   }finally{adminLoading=false}
 }
@@ -935,6 +1008,18 @@ $('#ad-save').onclick=async()=>{
   else $('#ad-result').textContent=t('adSaveFailed');
 };
 
+async function loadAdminCityManagers(){
+  $('#city-manager-admin-title').textContent=t('cityAdminAdminTitle');
+  try{
+    const res=await adminFetch('/api/admin/city-managers');if(!res.ok)return;
+    const data=await res.json();$('#city-admin-toggle').checked=!!data.enabled;$('#city-admin-toggle-label').textContent=t('cityAdminToggle');const ms=data.managers||[];
+    $('#admin-city-managers').innerHTML=ms.map(m=>`<div class="admin-item"><div class="name">${esc(m.name)} <span class="tag">${m.status==='pending'?t('pending'):(m.status==='approved'?t('approved'):t('rejected'))}</span></div><div class="sub">${cityName(m.city)} · ${countryName(m.country)} · ${esc(m.whatsapp)}</div>${m.status==='pending'?`<button class="btn blue small" data-cm-approve="${m.id}">${t('approve')}</button><button class="btn ghost small" data-cm-reject="${m.id}">${t('reject')}</button>`:''}<button class="btn red small" data-cm-delete="${m.id}">${t('del')}</button></div>`).join('');
+    document.querySelectorAll('[data-cm-approve]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/approve/'+encodeURIComponent(b.dataset.cmApprove),{method:'POST'});loadAdminCityManagers();loadDrivers()});
+    document.querySelectorAll('[data-cm-reject]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/reject/'+encodeURIComponent(b.dataset.cmReject),{method:'POST'});loadAdminCityManagers()});
+    document.querySelectorAll('[data-cm-delete]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/delete/'+encodeURIComponent(b.dataset.cmDelete),{method:'POST'});loadAdminCityManagers();loadDrivers()});
+  }catch(e){}
+}
+$('#city-admin-toggle').onchange=async e=>{await adminFetch('/api/admin/city-admin-toggle',{method:'POST',body:JSON.stringify({enabled:e.target.checked})});loadCityAdminConfig();loadDrivers()};
 // merchant ads (admin review)
 async function loadAdminAds(){
   $('#merchant-admin-title').textContent=t('merchantAdminTitle');
@@ -1013,7 +1098,7 @@ $('#import-btn').onclick=async()=>{
 };
 
 function showView(v){
-  ['home','publish','admin'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
+  ['home','publish','admin','cityadmin'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('#bottom-nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   if(v==='admin'&&adminPass)loadAdmin();
   window.scrollTo(0,0);
@@ -1047,7 +1132,7 @@ function applyLang(){
   $('#pub-clear-location').textContent=t('clearLocation');
   if(pubLat!=null)$('#pub-loc-status').textContent='📍 '+t('locationSet');
   $('#import-title').textContent=t('importTitle');$('#import-hint').textContent=t('importHint');$('#import-btn').textContent=t('importBtn');$('#import-template').textContent=t('importTemplate');$('#auto-label').textContent=t('autoApprove');$('#approve-all').textContent=t('approveAll');$('#download-drivers').textContent=t('downloadDrivers');
-  renderAdAdmin();renderLangs();renderFilters();renderList();fillPublish();
+  renderAdAdmin();fillCityAdmin();renderLangs();renderFilters();renderList();fillPublish();
   if(homeMode==='map')renderMap();
   if(adminPass&&!$('#admin-panel').classList.contains('hidden'))loadAdmin();
 }
@@ -1056,6 +1141,8 @@ async function loadDrivers(){
   await reloadList();
 }
 applyLang();
+async function loadCityAdminConfig(){try{const r=await fetch('/api/config');const d=await r.json();$('#nav-cityadmin').classList.toggle('hidden',!d.cityAdminEnabled)}catch(e){}}
+loadCityAdminConfig();
 loadDrivers().then(openSharedDriver);
 loadAd();
 </script>
