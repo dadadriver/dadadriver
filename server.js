@@ -46,6 +46,7 @@ async function sql(query, args = []) {
 async function initDb() {
   await sql(`CREATE TABLE IF NOT EXISTS drivers (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   await sql(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+  await sql(`CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   // One-time sample sync (versioned): insert new samples, refresh existing
   // sample rows (photos/coords), never duplicate, and don't resurrect samples
   // the admin later deletes. Bump SAMPLE_SEED_VERSION when samples change.
@@ -53,7 +54,7 @@ async function initDb() {
   const seeded = await sql(`SELECT value FROM settings WHERE key='sampleSeedVersion'`);
   if (!seeded.length || seeded[0].value !== SAMPLE_SEED_VERSION) {
     for (const d of SAMPLE_DRIVERS) {
-      const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=?`, [d.id]);
+      const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [d.id]);
       if (!rows.length) {
         await sql(`INSERT INTO drivers (id,status,data,created_at) VALUES (?,?,?,?)`, [d.id, 'approved', JSON.stringify(d), Date.now()]);
       } else {
@@ -77,7 +78,7 @@ async function initDb() {
     const base = Date.now();
     for (let i = 0; i < TEST_DRIVERS.length; i++) {
       const d = TEST_DRIVERS[i];
-      const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=?`, [d.id]);
+      const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [d.id]);
       if (!rows.length) {
         await sql(`INSERT INTO drivers (id,status,data,created_at) VALUES (?,?,?,?)`, [d.id, 'approved', JSON.stringify(d), base - i * 1000]);
       } else {
@@ -153,6 +154,46 @@ function isAdmin(req) {
 async function getSetting(key, fallback) {
   const rows = await sql(`SELECT value FROM settings WHERE key=?`, [key]);
   return rows.length ? rows[0].value : fallback;
+}
+
+// ---------- home ad slot (every 10 driver cards) ----------
+const DEFAULT_AD = { enabled: true, title: '', text: '', image: '', link: 'https://wa.me/966535001789' };
+function cleanAd(b) {
+  b = b || {};
+  let image = typeof b.image === 'string' ? b.image.trim() : '';
+  if (!(image.startsWith('data:image/') && image.length < 900000) && !/^https:\/\/[^\s]+$/i.test(image)) image = '';
+  let link = typeof b.link === 'string' ? b.link.trim().slice(0, 500) : '';
+  if (!/^https:\/\/[^\s]+$/i.test(link)) link = DEFAULT_AD.link;
+  return {
+    enabled: b.enabled !== false,
+    title: String(b.title ?? '').trim().slice(0, 80),
+    text: String(b.text ?? '').trim().slice(0, 200),
+    image, link,
+  };
+}
+async function getAdConfig() {
+  try { return cleanAd(JSON.parse(await getSetting('adConfig', ''))); }
+  catch { return { ...DEFAULT_AD }; }
+}
+
+// ---------- merchant ads (submitted, admin-reviewed, rotated in ad slots) ----------
+function cleanWaLink(v) {
+  const raw = String(v ?? '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) return '';
+  return 'https://wa.me/' + digits;
+}
+function validateMerchantAd(b) {
+  const photo = cleanPhoto(b.photo);
+  const description = String(b.description ?? '').trim().slice(0, 200);
+  const link = cleanWaLink(b.whatsapp ?? b.link);
+  if (!photo || !description || !link) return null;
+  return { id: crypto.randomUUID(), photo, description, link, enabled: true };
+}
+async function publicMerchantAds() {
+  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' ORDER BY created_at ASC LIMIT 50`);
+  return rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; })
+    .filter(d => d.enabled !== false);
 }
 
 // ---------- visit counting + admin stats ----------
@@ -433,6 +474,15 @@ const server = http.createServer(async (req, res) => {
         return fs.createReadStream(ico).pipe(res);
       }
     }
+    if (p === '/api/ad' && req.method === 'GET') {
+      return sendJson(res, 200, { ad: await getAdConfig(), ads: await publicMerchantAds() });
+    }
+    if (p === '/api/ads' && req.method === 'POST') {
+      const ad = validateMerchantAd(await readBody(req));
+      if (!ad) return sendJson(res, 400, { error: 'photo, description and WhatsApp required' });
+      await sql(`INSERT INTO ads (id,status,data,created_at) VALUES (?,?,?,?)`, [ad.id, 'pending', JSON.stringify(ad), Date.now()]);
+      return sendJson(res, 201, { ok: true, status: 'pending' });
+    }
     if (p === '/api/drivers' && req.method === 'GET') {
       // Paginated + filtered. No params -> first 50 approved, pinned >
       // featured > newest. ?coords=1&limit=500 feeds the map.
@@ -543,7 +593,7 @@ const server = http.createServer(async (req, res) => {
         const rowsIn = Array.isArray(b.rows) ? b.rows : null;
         if (!rowsIn) return sendJson(res, 400, { error: 'rows array required' });
         if (rowsIn.length > 5000) return sendJson(res, 400, { error: 'too many rows, max 5000 per request' });
-        const existing = await sql(`SELECT data,created_at FROM drivers`);
+        const existing = await sql(`SELECT data FROM drivers`);
         const seen = new Set();
         for (const r of existing) {
           try { const d = JSON.parse(r.data); seen.add(String(d.name || '').trim().toLowerCase() + '|' + String(d.whatsapp || '').replace(/\D/g, '')); } catch {}
@@ -569,6 +619,34 @@ const server = http.createServer(async (req, res) => {
         }
         return sendJson(res, 200, { ok: true, total: rowsIn.length, imported, skipped: duplicates + invalid, duplicates, invalid, noCoords });
       }
+      if (p === '/api/admin/ad' && req.method === 'GET') {
+        return sendJson(res, 200, { ad: await getAdConfig() });
+      }
+      if (p === '/api/admin/ad' && req.method === 'POST') {
+        const ad = cleanAd(await readBody(req));
+        await sql(`INSERT INTO settings (key,value) VALUES ('adConfig',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, [JSON.stringify(ad)]);
+        return sendJson(res, 200, { ok: true, ad });
+      }
+      if (p === '/api/admin/ads' && req.method === 'GET') {
+        const rows = await sql(`SELECT id,status,data,created_at FROM ads ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 200`);
+        return sendJson(res, 200, { ads: rows.map(r => ({ ...JSON.parse(r.data), status: r.status, createdAt: Number(r.created_at) || null })) });
+      }
+      const am = p.match(/^\/api\/admin\/ads\/(approve|delete|toggle)\/(.+)$/);
+      if (am && req.method === 'POST') {
+        const id = decodeURIComponent(am[2]);
+        if (am[1] === 'approve') await sql(`UPDATE ads SET status='approved' WHERE id=?`, [id]);
+        else if (am[1] === 'delete') await sql(`DELETE FROM ads WHERE id=?`, [id]);
+        else {
+          const b = await readBody(req);
+          const rows = await sql(`SELECT data FROM ads WHERE id=?`, [id]);
+          if (!rows.length) return sendJson(res, 404, { error: 'ad not found' });
+          const d = JSON.parse(rows[0].data);
+          d.enabled = b.enabled !== false;
+          await sql(`UPDATE ads SET data=? WHERE id=?`, [JSON.stringify(d), id]);
+          return sendJson(res, 200, { ok: true, enabled: d.enabled });
+        }
+        return sendJson(res, 200, { ok: true });
+      }
       if (p === '/api/admin/settings' && req.method === 'POST') {
         const b = await readBody(req);
         await sql(`INSERT INTO settings (key,value) VALUES ('autoApprove',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, [b.autoApprove ? '1' : '0']);
@@ -578,7 +656,7 @@ const server = http.createServer(async (req, res) => {
       if (fm && req.method === 'POST') {
         const id = decodeURIComponent(fm[1]);
         const b = await readBody(req);
-        const rows = await sql(`SELECT data,created_at FROM drivers WHERE id=?`, [id]);
+        const rows = await sql(`SELECT data FROM drivers WHERE id=?`, [id]);
         if (!rows.length) return sendJson(res, 404, { error: 'driver not found' });
         let d;
         try { d = JSON.parse(rows[0].data); } catch { return sendJson(res, 500, { error: 'bad driver data' }); }
