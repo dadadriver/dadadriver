@@ -389,6 +389,29 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
+    // SEO: robots.txt + sitemap.xml + favicon
+    if (p === '/robots.txt' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+      return res.end('User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://dadadriver.onrender.com/sitemap.xml\n');
+    }
+    if (p === '/sitemap.xml' && req.method === 'GET') {
+      const lastmod = new Date().toISOString().slice(0, 10);
+      const urls = ['/', '/?lang=zh', '/?lang=en', '/?lang=ar', '/?lang=ur'];
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+        urls.map(u => '  <url><loc>https://dadadriver.onrender.com' + u.replace(/&/g, '&amp;') + '</loc><lastmod>' + lastmod + '</lastmod><changefreq>daily</changefreq><priority>' + (u === '/' ? '1.0' : '0.8') + '</priority>' +
+          ['zh', 'en', 'ar', 'ur'].map(l => '<xhtml:link rel="alternate" hreflang="' + l + '" href="https://dadadriver.onrender.com/?lang=' + l + '"/>').join('') +
+          '<xhtml:link rel="alternate" hreflang="x-default" href="https://dadadriver.onrender.com/"/></url>').join('\n') +
+        '\n</urlset>\n';
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(xml);
+    }
+    if (p === '/favicon.ico' && req.method === 'GET') {
+      const ico = path.join(__dirname, 'public', 'favicon.svg');
+      if (fs.existsSync(ico)) {
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=604800' });
+        return fs.createReadStream(ico).pipe(res);
+      }
+    }
     if (p === '/api/drivers' && req.method === 'GET') {
       // Paginated + filtered. No params -> first 50 approved, pinned >
       // featured > newest. ?coords=1&limit=500 feeds the map.
