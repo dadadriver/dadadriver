@@ -47,6 +47,7 @@ async function initDb() {
   await sql(`CREATE TABLE IF NOT EXISTS drivers (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   await sql(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   await sql(`CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
+  await sql(`CREATE TABLE IF NOT EXISTS city_managers (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   // One-time sample sync (versioned): insert new samples, refresh existing
   // sample rows (photos/coords), never duplicate, and don't resurrect samples
   // the admin later deletes. Bump SAMPLE_SEED_VERSION when samples change.
@@ -154,6 +155,70 @@ function isAdmin(req) {
 async function getSetting(key, fallback) {
   const rows = await sql(`SELECT value FROM settings WHERE key=?`, [key]);
   return rows.length ? rows[0].value : fallback;
+}
+
+// ---------- city contact passwords ----------
+// Admin can set one contact password per country+city. Drivers in a locked
+// city have their WhatsApp number withheld from public APIs; it is only
+// returned by POST /api/contact after server-side password/token check.
+async function getCityPasswords(){
+  try{const v=JSON.parse(await getSetting('cityPasswords','{}'));return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch{return{}}
+}
+async function saveCityPasswords(v){
+  await sql(`INSERT INTO settings (key,value) VALUES ('cityPasswords',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,[JSON.stringify(v)]);
+}
+const cityKey=(country,city)=>String(country||'').toUpperCase()+'|'+String(city||'').trim();
+function hashCityPassword(pw){
+  const salt=crypto.randomBytes(16).toString('hex');
+  const hash=crypto.scryptSync(String(pw),salt,64).toString('hex');
+  return {salt,hash};
+}
+function verifyCityPassword(pw,rec){
+  if(!rec||!rec.salt||!rec.hash)return false;
+  const hash=crypto.scryptSync(String(pw??''),rec.salt,64);
+  const exp=Buffer.from(rec.hash,'hex');
+  return hash.length===exp.length&&crypto.timingSafeEqual(hash,exp);
+}
+// Remember-me token: HMAC keyed by the password hash, so changing/clearing
+// the city password automatically invalidates tokens issued before.
+function issueCityToken(key,rec,mid=''){
+  const payload=Buffer.from(JSON.stringify({k:key,mid,exp:Date.now()+12*3600000})).toString('base64url');
+  const sig=crypto.createHmac('sha256',rec.hash).update(payload).digest('base64url');
+  return payload+'.'+sig;
+}
+function verifyCityToken(token,key,rec){
+  if(!token||!rec||!rec.hash)return false;
+  const [payload,sig]=String(token).split('.');
+  if(!payload||!sig)return false;
+  const expSig=crypto.createHmac('sha256',rec.hash).update(payload).digest('base64url');
+  const a=Buffer.from(sig),b=Buffer.from(expSig);
+  if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return false;
+  try{const p=JSON.parse(Buffer.from(payload,'base64url').toString());return p.k===key&&(!p.mid||p.mid===(rec.id||''))&&Number(p.exp)>Date.now()}catch{return false}
+}
+function publicDriver(d,locks){
+  const out={...d};
+  if(locks[cityKey(out.country,out.city)]){delete out.whatsapp;out.contactLocked=true}
+  return out;
+}
+async function approvedCityManagers(){
+  try{const rows=await sql(`SELECT id,data FROM city_managers WHERE status='approved' ORDER BY created_at ASC LIMIT 500`);
+  return rows.map(r=>{try{return{id:r.id,...JSON.parse(r.data)}}catch{return null}}).filter(Boolean)}catch{return[]}
+}
+async function cityAdminEnabled(){return (await getSetting('cityAdminEnabled','0'))==='1'}
+async function cityLocks(){
+  if(!(await cityAdminEnabled()))return {};
+  const locks={...(await getCityPasswords())};
+  for(const m of await approvedCityManagers())locks[cityKey(m.country,m.city)]={salt:m.salt,hash:m.hash,id:m.id};
+  return locks;
+}
+const contactAttempts=new Map();
+function contactRateLimited(req,key){
+  const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+  const id=ip+'|'+key,now=Date.now();
+  const arr=(contactAttempts.get(id)||[]).filter(t=>now-t<600000);
+  arr.push(now);contactAttempts.set(id,arr);
+  if(contactAttempts.size>5000)contactAttempts.clear();
+  return arr.length>20;
 }
 
 // ---------- home ad slot (every 10 driver cards) ----------
@@ -528,6 +593,48 @@ const server = http.createServer(async (req, res) => {
       await sql(`INSERT INTO ads (id,status,data,created_at) VALUES (?,?,?,?)`, [ad.id, 'pending', JSON.stringify(ad), Date.now()]);
       return sendJson(res, 201, { ok: true, status: 'pending' });
     }
+
+    if (p === '/api/config' && req.method === 'GET') return sendJson(res,200,{cityAdminEnabled:await cityAdminEnabled()});
+    if (p === '/api/city-admin/apply' && req.method === 'POST') {
+      if(!(await cityAdminEnabled()))return sendJson(res,403,{error:'city admin disabled'});
+      const b=await readBody(req);
+      const name=clean(b.name,60), whatsapp=clean(b.whatsapp,20).replace(/[^\d]/g,'');
+      const country=clean(b.country,4).toUpperCase(), city=clean(b.city,60), pw=String(b.password??'');
+      if(!name||whatsapp.length<8||!/^[A-Z]{2}$/.test(country)||!city||pw.length<4||pw.length>64)
+        return sendJson(res,400,{error:'name, WhatsApp, country, city and password (4-64) required'});
+      const data={name,whatsapp,country,city,...hashCityPassword(pw)};
+      await sql(`INSERT INTO city_managers (id,status,data,created_at) VALUES (?,?,?,?)`,[crypto.randomUUID(),'pending',JSON.stringify(data),Date.now()]);
+      return sendJson(res,201,{ok:true,status:'pending'});
+    }
+    if (p === '/api/city-admin/login' && req.method === 'POST') {
+      if(!(await cityAdminEnabled()))return sendJson(res,403,{error:'city admin disabled'});
+      const b=await readBody(req);
+      if(contactRateLimited(req,'city-admin-login'))return sendJson(res,429,{error:'too many attempts'});
+      const hits=[];
+      for(const m of await approvedCityManagers())
+        if(verifyCityPassword(b.password,m))hits.push({country:m.country,city:m.city,name:m.name,token:issueCityToken(cityKey(m.country,m.city),m,m.id)});
+      if(!hits.length)return sendJson(res,401,{error:'wrong password'});
+      return sendJson(res,200,{ok:true,cities:hits});
+    }
+    if (p === '/api/contact' && req.method === 'POST') {
+      const b = await readBody(req);
+      const id = clean(b.driverId, 100);
+      const rows = await sql(`SELECT data FROM drivers WHERE id=? AND status='approved'`, [id]);
+      if (!rows.length) return sendJson(res, 404, { error: 'not found' });
+      const d = JSON.parse(rows[0].data);
+      const key = cityKey(d.country, d.city);
+      if(!(await cityAdminEnabled()))return sendJson(res,200,{ok:true,whatsapp:d.whatsapp||''});
+      const managers=(await approvedCityManagers()).filter(m=>cityKey(m.country,m.city)===key);
+      const legacy=(await getCityPasswords())[key];
+      if (!managers.length && !legacy) return sendJson(res, 200, { ok: true, whatsapp: d.whatsapp || '' });
+      const tokens=Array.isArray(b.tokens)?b.tokens:[b.token].filter(Boolean);
+      for(const m of managers)if(tokens.some(tok=>verifyCityToken(tok,key,m)))return sendJson(res,200,{ok:true,whatsapp:d.whatsapp||''});
+      if(legacy&&tokens.some(tok=>verifyCityToken(tok,key,legacy)))return sendJson(res,200,{ok:true,whatsapp:d.whatsapp||''});
+      if (contactRateLimited(req, key)) return sendJson(res, 429, { error: 'too many attempts' });
+      for(const m of managers)if(verifyCityPassword(b.password,m))return sendJson(res,200,{ok:true,whatsapp:d.whatsapp||'',token:issueCityToken(key,m,m.id)});
+      if(legacy&&verifyCityPassword(b.password,legacy))return sendJson(res,200,{ok:true,whatsapp:d.whatsapp||'',token:issueCityToken(key,legacy)});
+      return sendJson(res, 401, { error: 'wrong password', contactLocked: true });
+    }
     if (p === '/api/drivers' && req.method === 'GET') {
       // Paginated + filtered. No params -> first 50 approved, pinned >
       // featured > newest. ?coords=1&limit=500 feeds the map.
@@ -536,7 +643,8 @@ const server = http.createServer(async (req, res) => {
       const countRows = await sql(`SELECT COUNT(*) AS c FROM drivers${whereSql}`, args);
       const total = Number(countRows[0]?.c || 0);
       const rows = await sql(`SELECT data,created_at FROM drivers${whereSql} ${DRIVER_ORDER} LIMIT ? OFFSET ?`, [...args, limit, offset]);
-      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto && d.vehicleType !== 'nocar') d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; d.createdAt = Number(r.created_at) || null; return d; });
+      const locks = await cityLocks();
+      const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto && d.vehicleType !== 'nocar') d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; d.createdAt = Number(r.created_at) || null; return publicDriver(d, locks); });
       return sendJson(res, 200, { drivers, total, limit, offset, hasMore: offset + drivers.length < total });
     }
     if (p.startsWith('/api/drivers/') && req.method === 'GET') {
@@ -548,7 +656,7 @@ const server = http.createServer(async (req, res) => {
       const d = JSON.parse(rows[0].data);
       if (!d.vehiclePhoto && d.vehicleType !== 'nocar') d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO;
       d.createdAt = Number(rows[0].created_at) || null;
-      return sendJson(res, 200, { driver: d });
+      return sendJson(res, 200, { driver: publicDriver(d, await cityLocks()) });
     }
     if (p === '/api/drivers' && req.method === 'POST') {
       const d = validateDriver(await readBody(req));
@@ -575,6 +683,43 @@ const server = http.createServer(async (req, res) => {
           pendingCount: Number(pendingRows[0]?.c || 0),
           autoApprove: (await getSetting('autoApprove', '0')) === '1',
         });
+      }
+
+      if (p === '/api/admin/city-managers' && req.method === 'GET') {
+        const rows=await sql(`SELECT id,status,data,created_at FROM city_managers ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 500`);
+        return sendJson(res,200,{enabled:await cityAdminEnabled(),managers:rows.map(r=>{let d={};try{d=JSON.parse(r.data)}catch{};return{id:r.id,status:r.status,name:d.name||'',whatsapp:d.whatsapp||'',country:d.country||'',city:d.city||'',createdAt:Number(r.created_at)||null}})});
+      }
+      if (p === '/api/admin/city-admin-toggle' && req.method==='POST') {
+        const b=await readBody(req);
+        await sql(`INSERT INTO settings (key,value) VALUES ('cityAdminEnabled',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,[b.enabled?'1':'0']);
+        return sendJson(res,200,{ok:true,enabled:!!b.enabled});
+      }
+      const cm=p.match(/^\/api\/admin\/city-managers\/(approve|reject|delete)\/(.+)$/);
+      if (cm && req.method==='POST') {
+        const id=decodeURIComponent(cm[2]);
+        if(cm[1]==='delete')await sql(`DELETE FROM city_managers WHERE id=?`,[id]);
+        else await sql(`UPDATE city_managers SET status=? WHERE id=?`,[cm[1]==='approve'?'approved':'rejected',id]);
+        return sendJson(res,200,{ok:true});
+      }
+      if (p === '/api/admin/city-passwords' && req.method === 'GET') {
+        const locks = await getCityPasswords();
+        return sendJson(res, 200, { cities: Object.keys(locks).sort().map(k => { const i=k.indexOf('|'); return { country:k.slice(0,i), city:k.slice(i+1) }; }) });
+      }
+      if (p === '/api/admin/city-passwords' && req.method === 'POST') {
+        const b = await readBody(req);
+        const country = clean(b.country, 4).toUpperCase();
+        const city = clean(b.city, 60);
+        if (!/^[A-Z]{2}$/.test(country) || !city) return sendJson(res, 400, { error: 'country and city required' });
+        const locks = await getCityPasswords();
+        const key = cityKey(country, city);
+        const pw = String(b.password ?? '');
+        if (!pw) delete locks[key];
+        else {
+          if (pw.length < 4 || pw.length > 64) return sendJson(res, 400, { error: 'password must be 4-64 characters' });
+          locks[key] = hashCityPassword(pw);
+        }
+        await saveCityPasswords(locks);
+        return sendJson(res, 200, { ok: true, country, city, locked: !!locks[key] });
       }
       if (p === '/api/admin/stats' && req.method === 'GET') {
         const today = riyadhDate();
