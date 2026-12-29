@@ -326,6 +326,62 @@ function importDriver(row) {
   };
 }
 
+
+// ---------- paginated driver queries ----------
+const PAGE_VEHICLES = ['sedan','suv','van','pickup','truck','bus'];
+const PAGE_SETTLEMENTS = ['daily','weekly','monthly'];
+function pageParams(url, defLimit, maxLimit) {
+  let limit = parseInt(url.searchParams.get('limit'));
+  if (!Number.isFinite(limit) || limit < 1) limit = defLimit;
+  limit = Math.min(limit, maxLimit);
+  let offset = parseInt(url.searchParams.get('offset'));
+  if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  return { limit, offset };
+}
+// Build WHERE over the JSON blob using json_extract (works on local SQLite
+// and Turso/libSQL) so filtering/paging happens in the DB, not by loading
+// every driver (13k+) into memory.
+function driverWhere(url, { admin = false } = {}) {
+  const where = [], args = [];
+  const sp = url.searchParams;
+  if (admin) {
+    const status = sp.get('status');
+    if (status === 'pending' || status === 'approved') { where.push('status=?'); args.push(status); }
+  } else {
+    where.push(`status='approved'`);
+  }
+  const country = (sp.get('country') || '').toUpperCase();
+  if (/^[A-Z]{2}$/.test(country)) { where.push(`json_extract(data,'$.country')=?`); args.push(country); }
+  const city = clean(sp.get('city') || '', 60);
+  if (city) { where.push(`json_extract(data,'$.city')=?`); args.push(city); }
+  const vehicleType = sp.get('vehicleType') || sp.get('vehicle') || '';
+  if (PAGE_VEHICLES.includes(vehicleType)) { where.push(`json_extract(data,'$.vehicleType')=?`); args.push(vehicleType); }
+  const settlement = sp.get('settlement') || sp.get('settle') || '';
+  if (PAGE_SETTLEMENTS.includes(settlement)) {
+    where.push(`EXISTS (SELECT 1 FROM json_each(json_extract(data,'$.settlements')) WHERE json_extract(value,'$.type')=?)`);
+    args.push(settlement);
+  }
+  const minYears = parseInt(sp.get('minYears') ?? sp.get('years'));
+  if (Number.isFinite(minYears) && minYears > 0) {
+    where.push(`COALESCE(CAST(json_extract(data,'$.drivingYears') AS INTEGER),0)>=?`);
+    args.push(Math.min(minYears, 60));
+  }
+  if (sp.get('coords') === '1') {
+    where.push(`json_extract(data,'$.lat') IS NOT NULL AND json_extract(data,'$.lng') IS NOT NULL`);
+  }
+  const q = clean(sp.get('q') || '', 80).toLowerCase();
+  if (q) {
+    const like = '%' + q.replace(/[%_\\]/g, '\\$&') + '%';
+    const fields = admin
+      ? ['$.name', '$.city', '$.vehicleModel', '$.nationality', '$.whatsapp']
+      : ['$.name', '$.city', '$.vehicleModel', '$.nationality'];
+    where.push('(' + fields.map(f => `LOWER(COALESCE(json_extract(data,'${f}'),'')) LIKE ? ESCAPE '\\'`).join(' OR ') + ')');
+    for (let i = 0; i < fields.length; i++) args.push(like);
+  }
+  return { whereSql: where.length ? ' WHERE ' + where.join(' AND ') : '', args };
+}
+const DRIVER_ORDER = `ORDER BY COALESCE(json_extract(data,'$.pinned'),0) DESC, COALESCE(json_extract(data,'$.featured'),0) DESC, created_at DESC`;
+
 // ---------- server ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon' };
 
@@ -334,11 +390,15 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p === '/api/drivers' && req.method === 'GET') {
-      const rows = await sql(`SELECT data FROM drivers WHERE status='approved' ORDER BY created_at DESC`);
+      // Paginated + filtered. No params -> first 50 approved, pinned >
+      // featured > newest. ?coords=1&limit=500 feeds the map.
+      const { limit, offset } = pageParams(url, 50, 500);
+      const { whereSql, args } = driverWhere(url);
+      const countRows = await sql(`SELECT COUNT(*) AS c FROM drivers${whereSql}`, args);
+      const total = Number(countRows[0]?.c || 0);
+      const rows = await sql(`SELECT data FROM drivers${whereSql} ${DRIVER_ORDER} LIMIT ? OFFSET ?`, [...args, limit, offset]);
       const drivers = rows.map(r => { const d = JSON.parse(r.data); if (!d.vehiclePhoto) d.vehiclePhoto = DEFAULT_VEHICLE_PHOTO; return d; });
-      // pinned first, then featured, then newest (stable)
-      drivers.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
-      return sendJson(res, 200, { drivers });
+      return sendJson(res, 200, { drivers, total, limit, offset, hasMore: offset + drivers.length < total });
     }
     if (p === '/api/drivers' && req.method === 'POST') {
       const d = validateDriver(await readBody(req));
@@ -351,8 +411,20 @@ const server = http.createServer(async (req, res) => {
       if (!ADMIN_PASSWORD) return sendJson(res, 503, { error: 'ADMIN_PASSWORD not set on server' });
       if (!isAdmin(req)) return sendJson(res, 401, { error: 'wrong password' });
       if (p === '/api/admin/drivers' && req.method === 'GET') {
-        const rows = await sql(`SELECT id,status,data,created_at FROM drivers ORDER BY created_at DESC`);
-        return sendJson(res, 200, { drivers: rows.map(r => ({ ...JSON.parse(r.data), status: r.status })), autoApprove: (await getSetting('autoApprove', '0')) === '1' });
+        // Paginated (default first 100) + q/status search so the admin
+        // panel stays usable with 10k+ drivers.
+        const { limit, offset } = pageParams(url, 100, 500);
+        const { whereSql, args } = driverWhere(url, { admin: true });
+        const countRows = await sql(`SELECT COUNT(*) AS c FROM drivers${whereSql}`, args);
+        const total = Number(countRows[0]?.c || 0);
+        const pendingRows = await sql(`SELECT COUNT(*) AS c FROM drivers WHERE status='pending'`);
+        const rows = await sql(`SELECT id,status,data,created_at FROM drivers${whereSql} ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, ${DRIVER_ORDER.slice(9)} LIMIT ? OFFSET ?`, [...args, limit, offset]);
+        return sendJson(res, 200, {
+          drivers: rows.map(r => ({ ...JSON.parse(r.data), status: r.status })),
+          total, limit, offset, hasMore: offset + rows.length < total,
+          pendingCount: Number(pendingRows[0]?.c || 0),
+          autoApprove: (await getSetting('autoApprove', '0')) === '1',
+        });
       }
       if (p === '/api/admin/export.csv' && req.method === 'GET') {
         const rows = await sql(`SELECT id,status,data,created_at FROM drivers ORDER BY created_at DESC`);
