@@ -173,6 +173,16 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ad-text{font-size:14.5px;line-height:1.55;opacity:.94}
 .ad-cta{margin-top:auto;display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;text-decoration:none;font-size:15px}
 .ad-preview{max-width:100%;max-height:160px;border-radius:12px;margin-top:8px;display:block}
+.job-card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 8px rgba(10,42,107,.08);display:flex;flex-direction:column}
+.job-card img{width:100%;height:160px;object-fit:cover;display:block}
+.job-card .body{padding:14px 16px;display:flex;flex-direction:column;gap:7px;flex:1}
+.job-title{font-size:17px;font-weight:800;line-height:1.35;color:#12233d}
+.job-meta{font-size:13.5px;color:#5a6b85;line-height:1.5}
+.job-desc{font-size:13.5px;color:#33475f;line-height:1.55}
+.job-src{font-size:12.5px;color:#5a6b85}
+.job-src a{color:#0b5ed7;text-decoration:none;font-weight:600}
+.job-cta{margin-top:auto;display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;text-decoration:none;font-size:15px}
+.job-cta.email{background:#0b5ed7}
 .hidden{display:none!important}
 .view-toggle{display:flex;background:#fff;border:1px solid #c9d8f2;border-radius:999px;padding:3px;margin:8px 0 2px}
 .view-toggle button{flex:1;border:0;background:none;border-radius:999px;padding:7px;font-size:14px;color:#5a6b85;cursor:pointer}
@@ -229,6 +239,9 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     <div id="pane-jobs" class="hidden">
       <h2 class="count"><span data-i18n="findJobs"></span> <span id="jobs-count"></span></h2>
       <div class="grid" id="jobs-grid"></div>
+      <div class="empty hidden" id="jobs-empty"></div>
+      <div class="sub" id="jobs-loading" style="text-align:center;padding:16px 0"></div>
+      <div id="jobs-sentinel"></div>
       <button class="btn blue" id="jobs-publish" type="button" data-i18n="pubMerchant"></button>
     </div>
     <div id="pane-drivers">
@@ -438,6 +451,10 @@ Object.assign(I18N.zh,{findDrivers:'找司机',findDriversSub:'寻找合适的�
 Object.assign(I18N.en,{findDrivers:'Find a driver',findDriversSub:'Find the right driver for you',searchDrivers:'Search drivers →',findJobs:'Find a job',findJobsSub:'Find driver job openings',searchJobs:'Search jobs →',jobsUnit:'ads',regJobseek:'Register as job seeker',regHiring:'Register a hiring need'});
 Object.assign(I18N.ar,{findDrivers:'ابحث عن سائق',findDriversSub:'اعثر على السائق المناسب لك',searchDrivers:'ابحث عن سائقين ←',findJobs:'ابحث عن عمل',findJobsSub:'اعثر على وظائف سائقين',searchJobs:'ابحث عن وظائف ←',jobsUnit:'إعلان',regJobseek:'سجّل معلوماتك كباحث عن عمل',regHiring:'سجّل احتياج توظيف'});
 Object.assign(I18N.ur,{findDrivers:'ڈرائیور تلاش کریں',findDriversSub:'اپنے لیے موزوں ڈرائیور تلاش کریں',searchDrivers:'ڈرائیور تلاش کریں ←',findJobs:'نوکری تلاش کریں',findJobsSub:'ڈرائیور کی نوکریاں تلاش کریں',searchJobs:'نوکریاں تلاش کریں ←',jobsUnit:'اشتہار',regJobseek:'نوکری کی تلاش کی معلومات درج کریں',regHiring:'بھرتی کی معلومات درج کریں'});
+Object.assign(I18N.zh,{jobSource:'来源',jobApplyWa:'WhatsApp 联系雇主',jobApplyEmail:'发邮件申请',jobViewSource:'查看原职位',jobSalary:'薪资',jobsEmpty:'这个国家/城市暂时没有招聘信息，换个筛选试试',jobPosted:'发布'});
+Object.assign(I18N.en,{jobSource:'Source',jobApplyWa:'WhatsApp the employer',jobApplyEmail:'Apply by email',jobViewSource:'View original listing',jobSalary:'Salary',jobsEmpty:'No job openings for this country/city yet, try another filter',jobPosted:'Posted'});
+Object.assign(I18N.ar,{jobSource:'المصدر',jobApplyWa:'تواصل مع صاحب العمل عبر واتساب',jobApplyEmail:'قدّم عبر البريد الإلكتروني',jobViewSource:'عرض الإعلان الأصلي',jobSalary:'الراتب',jobsEmpty:'لا توجد وظائف لهذه الدولة/المدينة حالياً، جرّب تصفية أخرى',jobPosted:'نُشر'});
+Object.assign(I18N.ur,{jobSource:'ماخذ',jobApplyWa:'آجر سے واٹس ایپ پر رابطہ کریں',jobApplyEmail:'ای میل سے درخواست دیں',jobViewSource:'اصل اشتہار دیکھیں',jobSalary:'تنخواہ',jobsEmpty:'اس ملک/شہر کے لیے ابھی نوکریاں نہیں، دوسرا فلٹر آزمائیں',jobPosted:'شائع'});
 let lang=(location.pathname.match(/^\/(zh|en|ar|ur)\/?$/)||[])[1]||(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
 if(!['ar','en','ur','zh'].includes(lang)){const saved=localStorage.getItem('dadadriver-lang');lang=['ar','en','ur','zh'].includes(saved)?saved:'ar';}
 let drivers=[], totalDrivers=0, listLoading=false, listSeq=0;
@@ -488,9 +505,9 @@ function chips(el,items,current,onPick){
 }
 function renderFilters(){
   $('#home-country').innerHTML=`<option value="" ${F.country===''?'selected':''}>${t('allCountries')}</option>`+Object.keys(COUNTRIES).map(c=>`<option value="${c}" ${c===F.country?'selected':''}>${countryName(c)}</option>`).join('');
-  $('#home-country').onchange=e=>{F.country=e.target.value;F.city='';renderFilters();reloadList()};
+  $('#home-country').onchange=e=>{F.country=e.target.value;F.city='';renderFilters();reloadList();reloadJobs()};
   const cities=F.country?COUNTRIES[F.country].cities:Object.values(COUNTRIES).flatMap(c=>c.cities);
-  chips($('#f-city'),[['',t('allCities')],...cities.map(c=>[c,cityName(c)])],F.city,v=>{F.city=v;renderFilters();reloadList()});
+  chips($('#f-city'),[['',t('allCities')],...cities.map(c=>[c,cityName(c)])],F.city,v=>{F.city=v;renderFilters();reloadList();reloadJobs()});
 }
 function filterQuery(extra={}){
   const q=new URLSearchParams();
@@ -556,7 +573,7 @@ function postedText(d){
 }
 let adConfig=null, merchantAds=[];
 async function loadAd(){
-  try{const res=await fetch('/api/ad');if(res.ok){const d=await res.json();adConfig=d.ad||null;merchantAds=d.ads||[];renderList();renderJobs()}}catch(e){}
+  try{const res=await fetch('/api/ad');if(res.ok){const d=await res.json();adConfig=d.ad||null;merchantAds=d.ads||[];renderList()}}catch(e){}
 }
 function adCardHtml(slot){
   const ad=adConfig; if(!ad||ad.enabled===false)return '';
@@ -572,15 +589,77 @@ function adCardHtml(slot){
   return `<article class="ad-card">${img}<div class="body"><span class="ad-label">${t('adLabel')}</span><div class="ad-title">${esc(title)}</div><div class="ad-text">${esc(text)}</div><a class="ad-cta" href="${esc(link)}" target="_blank" rel="noopener sponsored">${t('adCta')}</a></div></article>`;
 }
 let homeTab='drivers';
+// Find-a-job list: paginated /api/jobs, follows the home country dropdown
+// and city chips; scrolls to load more (50 per page).
+let jobs=[], totalJobs=0, jobsLoading=false, jobsSeq=0, jobsLoaded=false;
+function jobsQuery(offset){
+  const q=new URLSearchParams({limit:PAGE_SIZE,offset});
+  if(F.country)q.set('country',F.country);
+  if(F.city)q.set('city',F.city);
+  return q.toString();
+}
+async function reloadJobs(){
+  const seq=++jobsSeq; jobsLoading=true; updateJobsLoading();
+  try{
+    const res=await fetch('/api/jobs?'+jobsQuery(0));
+    if(!res.ok)throw new Error('jobs '+res.status);
+    const data=await res.json();
+    if(seq!==jobsSeq)return;
+    jobs=data.jobs||[]; totalJobs=data.total??jobs.length; jobsLoaded=true;
+  }catch(e){ if(seq===jobsSeq){jobs=[];totalJobs=0} }
+  if(seq!==jobsSeq)return;
+  jobsLoading=false; renderJobs();
+}
+async function loadMoreJobs(){
+  if(jobsLoading||!jobsLoaded||jobs.length>=totalJobs)return;
+  const seq=jobsSeq; jobsLoading=true; updateJobsLoading();
+  try{
+    const res=await fetch('/api/jobs?'+jobsQuery(jobs.length));
+    if(res.ok){
+      const data=await res.json();
+      if(seq!==jobsSeq)return;
+      totalJobs=data.total??totalJobs;
+      const seen=new Set(jobs.map(j=>j.id));
+      for(const j of (data.jobs||[]))if(!seen.has(j.id)){jobs.push(j);seen.add(j.id)}
+      if(!(data.jobs||[]).length)totalJobs=jobs.length;
+    }
+  }catch(e){}
+  if(seq!==jobsSeq)return;
+  jobsLoading=false; renderJobs();
+}
+function updateJobsLoading(){
+  const el=$('#jobs-loading'); if(!el)return;
+  el.textContent=jobsLoading?t('loadingMore'):(jobs.length&&jobs.length<totalJobs?t('showing').replace('{n}',jobs.length).replace('{total}',totalJobs).replace(/位|drivers?/,''):'' );
+}
+function jobCardHtml(m){
+  if(m.kind!=='job'){ // legacy merchant hiring post
+    const img=m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:'';
+    return `<article class="ad-card">${img}<div class="body"><span class="ad-label">${t('adLabel')}</span><div class="ad-text" style="font-size:16px">${esc(m.description||'')}</div><a class="ad-cta" href="${esc(m.link||'#')}" target="_blank" rel="noopener">${t('adCta')}</a></div></article>`;
+  }
+  const img=m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:'';
+  const place=[m.city?cityName(m.city):'',m.country?countryName(m.country):''].filter(Boolean).join(' · ');
+  const meta=[m.company,place].filter(Boolean).join(' — ');
+  const salary=m.salary?`<div class="job-meta">💰 ${t('jobSalary')}: <b>${esc(m.salary)}</b></div>`:'';
+  const posted=m.postedDate?`<div class="job-meta">🕐 ${t('jobPosted')} ${esc(String(m.postedDate).slice(0,10))}</div>`:'';
+  const desc=m.description?`<div class="job-desc">${esc(m.description)}</div>`:'';
+  const src=m.source?`<div class="job-src">${t('jobSource')}: ${esc(m.source)}${m.sourceUrl?` · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener">${t('jobViewSource')}</a>`:''}</div>`:'';
+  const isMail=(m.link||'').startsWith('mailto:');
+  const ctaLabel=isMail?t('jobApplyEmail'):(m.contactType==='link'?t('jobViewSource'):t('jobApplyWa'));
+  // contact button goes straight to the employer; the number/email itself
+  // is never shown as page text
+  return `<article class="job-card">${img}<div class="body"><div class="job-title">${esc(m.title||'')}</div>${meta?`<div class="job-meta">${esc(meta)}</div>`:''}${salary}${desc}${posted}${src}<a class="job-cta${isMail?' email':''}" href="${esc(m.link||m.sourceUrl||'#')}" target="_blank" rel="noopener">${ctaLabel}</a></div></article>`;
+}
 function renderJobs(){
   const grid=$('#jobs-grid'); if(!grid)return;
-  const cards=merchantAds.map((m,i)=>{
-    const img=m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:'';
-    return `<article class="ad-card">${img}<div class="body"><span class="ad-label">${t('adLabel')}</span><div class="ad-text" style="font-size:16px">${esc(m.description||'')}</div><a class="ad-cta" href="${esc(m.link||'#')}" target="_blank" rel="noopener sponsored">${t('adCta')}</a></div></article>`;
-  });
-  if(!merchantAds.length){const house=adCardHtml(0);if(house)cards.push(house)}
+  let cards=jobs.map(jobCardHtml);
+  if(jobsLoaded&&!jobs.length&&!jobsLoading){
+    const house=adCardHtml(0); if(house)cards=[house];
+  }
   grid.innerHTML=cards.join('');
-  $('#jobs-count').textContent=`${merchantAds.length} ${t('jobsUnit')}`;
+  $('#jobs-count').textContent=jobsLoaded?`${totalJobs} ${t('jobsUnit')}`:'';
+  const empty=$('#jobs-empty');
+  if(empty){empty.textContent=t('jobsEmpty');empty.classList.toggle('hidden',!(jobsLoaded&&!jobs.length&&!jobsLoading))}
+  updateJobsLoading();
 }
 function setHomeTab(tab){
   homeTab=tab;
@@ -589,13 +668,16 @@ function setHomeTab(tab){
   $('#pane-drivers').classList.toggle('hidden',tab!=='drivers');
   $('#pane-jobs').classList.toggle('hidden',tab!=='jobs');
   $('#driver-filters').classList.toggle('hidden',tab!=='drivers');
-  if(tab==='jobs')renderJobs();
+  if(tab==='jobs'){if(!jobsLoaded)reloadJobs();else renderJobs()}
 }
 $('#mode-drivers').onclick=()=>{showView('home');setHomeTab('drivers')};
 $('#mode-jobs').onclick=()=>{showView('home');setHomeTab('jobs')};
 $('#reg-jobseek').onclick=()=>{showView('publish');document.querySelector('[data-pubmode="driver"]').click()};
 $('#reg-hiring').onclick=()=>{showView('publish');document.querySelector('[data-pubmode="merchant"]').click()};
 $('#jobs-publish').onclick=()=>{showView('publish');document.querySelector('[data-pubmode="merchant"]').click()};
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&homeTab==='jobs')loadMoreJobs()},{rootMargin:'600px'}).observe($('#jobs-sentinel'));
+}
 function renderList(){
   const list=drivers;
   $('#list-title').textContent=t('listTitle');
@@ -1085,9 +1167,9 @@ async function loadAdminAds(){
     const ads=(await res.json()).ads||[];
     $('#admin-ads').innerHTML=ads.map(a=>`
       <div class="admin-item">
-        <div class="row"><img class="avatar" src="${esc(a.photo||'')}" alt="" style="border-radius:10px">
-          <div><div class="name">${esc(a.description||'')}</div>
-          <div class="sub">${a.status==='pending'?t('merchantPending'):(a.enabled===false?t('merchantOff'):t('merchantLive'))} · ${esc(a.link||'')}</div></div></div>
+        <div class="row">${a.photo?`<img class="avatar" src="${esc(a.photo)}" alt="" style="border-radius:10px">`:''}
+          <div><div class="name">${esc(a.title||a.description||'')}</div>
+          <div class="sub">${a.status==='pending'?t('merchantPending'):(a.enabled===false?t('merchantOff'):t('merchantLive'))}${a.kind==='job'?` · ${esc(a.company||'')} · ${esc(a.city||'')} ${esc(a.country||'')} · ${esc(a.salary||'')} · ${esc(a.source||'')}`:` · ${esc(a.link||'')}`}</div></div></div>
         <label class="flag-toggle" style="margin-top:10px"><input type="checkbox" data-ad-toggle="${a.id}" ${a.enabled===false?'':'checked'}> ${t('adEnabled')}</label>
         ${a.status==='pending'?`<button class="btn blue small" data-ad-approve="${a.id}">${t('approve')}</button>`:''}
         <button class="btn red small" data-ad-delete="${a.id}">${t('del')}</button>
