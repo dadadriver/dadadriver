@@ -176,16 +176,29 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ad-text{font-size:14.5px;line-height:1.55;opacity:.94}
 .ad-cta{margin-top:auto;display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;text-decoration:none;font-size:15px}
 .ad-preview{max-width:100%;max-height:160px;border-radius:12px;margin-top:8px;display:block}
-.job-card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 8px rgba(10,42,107,.08);display:flex;flex-direction:column}
-.job-card img{width:100%;height:160px;object-fit:cover;display:block}
-.job-card .body{padding:14px 16px;display:flex;flex-direction:column;gap:7px;flex:1}
-.job-title{font-size:17px;font-weight:800;line-height:1.35;color:#12233d}
+.jobs-list{display:flex;flex-direction:column;gap:10px;max-width:1020px}
+.job-card{background:#fff;border:1px solid #c9d8f2;border-radius:10px;box-shadow:0 1px 4px rgba(10,42,107,.05);display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:16px;padding:14px 16px;align-items:start}
+.job-card--slot{grid-column:1/-1;padding:10px 14px}
+.job-main{min-width:0;display:flex;flex-direction:column;gap:5px}
+.job-title{font-size:19px;font-weight:700;line-height:1.35;color:#0b3d91}
+.job-company{font-size:14.5px;color:#12233d;line-height:1.45}
+.job-company b{font-weight:700}
 .job-meta{font-size:13.5px;color:#5a6b85;line-height:1.5}
-.job-desc{font-size:13.5px;color:#33475f;line-height:1.55}
+.job-meta b{color:#33475f}
+.job-details{font-size:13.5px;color:#33475f}
+.job-details summary{cursor:pointer;color:#0b5ed7;font-weight:600;font-size:13px;list-style:none}
+.job-details summary::-webkit-details-marker{display:none}
+.job-desc{margin-top:6px;line-height:1.55}
 .job-src{font-size:12.5px;color:#5a6b85}
 .job-src a{color:#0b5ed7;text-decoration:none;font-weight:600}
-.job-cta{margin-top:auto;display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:12px;padding:12px;text-decoration:none;font-size:15px}
+.job-side{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.job-close-label{border:1px solid #c9d8f2;border-radius:6px;text-align:center;color:#5a6b85;font-size:13px;padding:6px 4px;background:#fff}
+.job-close-date{background:#0b2f5e;color:#fff;border-radius:6px;text-align:center;font-weight:700;font-size:14.5px;padding:7px 4px;white-space:nowrap}
+.job-cta{display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:8px;padding:10px 6px;text-decoration:none;font-size:14px;line-height:1.3}
 .job-cta.email{background:#0b5ed7}
+.job-card--slot .job-title{font-size:16.5px}
+.job-card--slot .job-details{display:none}
+@media(max-width:560px){.job-card{grid-template-columns:minmax(0,1fr) 116px;gap:10px;padding:11px 12px}.job-title{font-size:15.5px}.job-company{font-size:13px}.job-meta{font-size:12.5px}.job-cta{font-size:12.5px;padding:8px 4px}.job-close-date{font-size:13px}}
 .hidden{display:none!important}
 .view-toggle{display:flex;background:#fff;border:1px solid #c9d8f2;border-radius:999px;padding:3px;margin:8px 0 2px}
 .view-toggle button{flex:1;border:0;background:none;border-radius:999px;padding:7px;font-size:14px;color:#5a6b85;cursor:pointer}
@@ -237,7 +250,7 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   <main>
     <div id="pane-jobs" class="hidden">
       <h2 class="count"><span data-i18n="findJobs"></span> <span id="jobs-count"></span></h2>
-      <div class="grid" id="jobs-grid"></div>
+      <div class="jobs-list" id="jobs-grid"></div>
       <div class="empty hidden" id="jobs-empty"></div>
       <div class="sub" id="jobs-loading" style="text-align:center;padding:16px 0"></div>
       <div id="jobs-sentinel"></div>
@@ -444,10 +457,10 @@ Object.assign(I18N.zh,{findDrivers:'找司机',findDriversSub:'寻找合适的�
 Object.assign(I18N.en,{findDrivers:'Find a driver',findDriversSub:'Find the right driver for you',searchDrivers:'Search drivers →',findJobs:'Find a job',findJobsSub:'Find driver job openings',searchJobs:'Search jobs →',jobsUnit:'ads',regJobseek:'Register as job seeker',regHiring:'Register a hiring need'});
 Object.assign(I18N.ar,{findDrivers:'ابحث عن سائق',findDriversSub:'اعثر على السائق المناسب لك',searchDrivers:'ابحث عن سائقين ←',findJobs:'ابحث عن عمل',findJobsSub:'اعثر على وظائف سائقين',searchJobs:'ابحث عن وظائف ←',jobsUnit:'إعلان',regJobseek:'سجّل معلوماتك كباحث عن عمل',regHiring:'سجّل احتياج توظيف'});
 Object.assign(I18N.ur,{findDrivers:'ڈرائیور تلاش کریں',findDriversSub:'اپنے لیے موزوں ڈرائیور تلاش کریں',searchDrivers:'ڈرائیور تلاش کریں ←',findJobs:'نوکری تلاش کریں',findJobsSub:'ڈرائیور کی نوکریاں تلاش کریں',searchJobs:'نوکریاں تلاش کریں ←',jobsUnit:'اشتہار',regJobseek:'نوکری کی تلاش کی معلومات درج کریں',regHiring:'بھرتی کی معلومات درج کریں'});
-Object.assign(I18N.zh,{jobSource:'来源',jobApplyWa:'WhatsApp 联系雇主',jobApplyEmail:'发邮件申请',jobViewSource:'查看原职位',jobSalary:'薪资',jobsEmpty:'这个国家/城市暂时没有招聘信息，换个筛选试试',jobPosted:'发布'});
-Object.assign(I18N.en,{jobSource:'Source',jobApplyWa:'WhatsApp the employer',jobApplyEmail:'Apply by email',jobViewSource:'View original listing',jobSalary:'Salary',jobsEmpty:'No job openings for this country/city yet, try another filter',jobPosted:'Posted'});
-Object.assign(I18N.ar,{jobSource:'المصدر',jobApplyWa:'تواصل مع صاحب العمل عبر واتساب',jobApplyEmail:'قدّم عبر البريد الإلكتروني',jobViewSource:'عرض الإعلان الأصلي',jobSalary:'الراتب',jobsEmpty:'لا توجد وظائف لهذه الدولة/المدينة حالياً، جرّب تصفية أخرى',jobPosted:'نُشر'});
-Object.assign(I18N.ur,{jobSource:'ماخذ',jobApplyWa:'آجر سے واٹس ایپ پر رابطہ کریں',jobApplyEmail:'ای میل سے درخواست دیں',jobViewSource:'اصل اشتہار دیکھیں',jobSalary:'تنخواہ',jobsEmpty:'اس ملک/شہر کے لیے ابھی نوکریاں نہیں، دوسرا فلٹر آزمائیں',jobPosted:'شائع'});
+Object.assign(I18N.zh,{jobSource:'来源',jobApplyWa:'WhatsApp 联系雇主',jobApplyEmail:'发邮件申请',jobViewSource:'查看原职位',jobSalary:'薪资',jobsEmpty:'这个国家/城市暂时没有招聘信息，换个筛选试试',jobPosted:'发布',jobClose:'关闭',jobFullTime:'全职',jobPostedDate:'发布日期',jobDetails:'查看详情',jobApplyHintWa:'请通过电话/WhatsApp申请',jobApplyHintEmail:'可通过电话/WhatsApp或电子邮件申请'});
+Object.assign(I18N.en,{jobSource:'Source',jobApplyWa:'WhatsApp the employer',jobApplyEmail:'Apply by email',jobViewSource:'View original listing',jobSalary:'Salary',jobsEmpty:'No job openings for this country/city yet, try another filter',jobPosted:'Posted',jobClose:'Closes',jobFullTime:'Full-time',jobPostedDate:'Posted',jobDetails:'Details',jobApplyHintWa:'Apply by phone/WhatsApp',jobApplyHintEmail:'Apply by phone/WhatsApp or email'});
+Object.assign(I18N.ar,{jobSource:'المصدر',jobApplyWa:'تواصل مع صاحب العمل عبر واتساب',jobApplyEmail:'قدّم عبر البريد الإلكتروني',jobViewSource:'عرض الإعلان الأصلي',jobSalary:'الراتب',jobsEmpty:'لا توجد وظائف لهذه الدولة/المدينة حالياً، جرّب تصفية أخرى',jobPosted:'نُشر',jobClose:'يُغلق',jobFullTime:'دوام كامل',jobPostedDate:'تاريخ النشر',jobDetails:'التفاصيل',jobApplyHintWa:'قدّم عبر الهاتف/واتساب',jobApplyHintEmail:'قدّم عبر الهاتف/واتساب أو البريد الإلكتروني'});
+Object.assign(I18N.ur,{jobSource:'ماخذ',jobApplyWa:'آجر سے واٹس ایپ پر رابطہ کریں',jobApplyEmail:'ای میل سے درخواست دیں',jobViewSource:'اصل اشتہار دیکھیں',jobSalary:'تنخواہ',jobsEmpty:'اس ملک/شہر کے لیے ابھی نوکریاں نہیں، دوسرا فلٹر آزمائیں',jobPosted:'شائع',jobClose:'بند ہوگا',jobFullTime:'فل ٹائم',jobPostedDate:'اشاعت کی تاریخ',jobDetails:'تفصیلات',jobApplyHintWa:'فون/واٹس ایپ سے درخواست دیں',jobApplyHintEmail:'فون/واٹس ایپ یا ای میل سے درخواست دیں'});
 let lang=(location.pathname.match(/^\/(zh|en|ar|ur)\/?$/)||[])[1]||(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
 if(!['ar','en','ur','zh'].includes(lang)){const saved=localStorage.getItem('dadadriver-lang');lang=['ar','en','ur','zh'].includes(saved)?saved:'ar';}
 let drivers=[], totalDrivers=0, listLoading=false, listSeq=0;
@@ -573,7 +586,7 @@ function adCardHtml(slot){
   // approved merchant + job ads rotate across slots; none -> default house ad
   if(merchantAds.length){
     const m=merchantAds[((slot||0)%merchantAds.length+merchantAds.length)%merchantAds.length];
-    if(m.kind==='job')return jobCardHtml(m);
+    if(m.kind==='job')return jobCardHtml(m,true);
     const img=m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:'';
     return `<article class="ad-card">${img}<div class="body"><span class="ad-label">${t('adLabel')}</span><div class="ad-text" style="font-size:16px">${esc(m.description||'')}</div><a class="ad-cta" href="${esc(m.link||'#')}" target="_blank" rel="noopener sponsored">${t('adCta')}</a></div></article>`;
   }
@@ -625,23 +638,33 @@ function updateJobsLoading(){
   const el=$('#jobs-loading'); if(!el)return;
   el.textContent=jobsLoading?t('loadingMore'):(jobs.length&&jobs.length<totalJobs?t('showing').replace('{n}',jobs.length).replace('{total}',totalJobs).replace(/位|drivers?/,''):'' );
 }
-function jobCardHtml(m){
+function jobCloseText(m){
+  const raw=String(m.postedDate||'').slice(0,10);
+  const d=new Date(raw+'T00:00:00');
+  if(!raw||isNaN(d))return '';
+  d.setDate(d.getDate()+21); // source site closes listings ~21 days after posting
+  try{return new Intl.DateTimeFormat({zh:'zh-CN',en:'en-US',ar:'ar-SA',ur:'ur-PK'}[lang]||'en-US',{month:'short',day:'numeric'}).format(d)}
+  catch(e){return (d.getMonth()+1)+'/'+d.getDate()}
+}
+function jobCardHtml(m,slot){
   if(m.kind!=='job'){ // legacy merchant hiring post
     const img=m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:'';
     return `<article class="ad-card">${img}<div class="body"><span class="ad-label">${t('adLabel')}</span><div class="ad-text" style="font-size:16px">${esc(m.description||'')}</div><a class="ad-cta" href="${esc(m.link||'#')}" target="_blank" rel="noopener">${t('adCta')}</a></div></article>`;
   }
-  const img=m.photo?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:'';
   const place=[m.city?cityName(m.city):'',m.country?countryName(m.country):''].filter(Boolean).join(' · ');
-  const meta=[m.company,place].filter(Boolean).join(' — ');
-  const salary=m.salary?`<div class="job-meta">💰 ${t('jobSalary')}: <b>${esc(m.salary)}</b></div>`:'';
-  const posted=m.postedDate?`<div class="job-meta">🕐 ${t('jobPosted')} ${esc(String(m.postedDate).slice(0,10))}</div>`:'';
-  const desc=m.description?`<div class="job-desc">${esc(m.description)}</div>`:'';
-  const src=m.source?`<div class="job-src">${t('jobSource')}: ${esc(m.source)}${m.sourceUrl?` · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener">${t('jobViewSource')}</a>`:''}</div>`:'';
+  const company=m.company?`<div class="job-company"><b>${esc(m.company)}</b>${place?' — '+esc(place):''}</div>`:(place?`<div class="job-company">${esc(place)}</div>`:'');
   const isMail=(m.link||'').startsWith('mailto:');
+  const hint=isMail?t('jobApplyHintEmail'):t('jobApplyHintWa');
+  const salary=m.salary?`<div class="job-meta"><b>${t('jobSalary')}:</b> ${esc(m.salary)} · ${hint}</div>`:`<div class="job-meta">${hint}</div>`;
+  const posted=m.postedDate?`${t('jobFullTime')} · ${t('jobPostedDate')}: ${esc(String(m.postedDate).slice(0,10))}`:t('jobFullTime');
+  const src=m.source?` · ${t('jobSource')}: ${esc(m.source)}${m.sourceUrl?` · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener">${t('jobViewSource')}</a>`:''}`:'';
+  const desc=m.description?`<details class="job-details"><summary>${t('jobDetails')} ▾</summary><div class="job-desc">${esc(m.description)}</div></details>`:'';
+  const close=jobCloseText(m);
+  const closeHtml=close?`<div class="job-close-label">${t('jobClose')}</div><div class="job-close-date">${esc(close)}</div>`:'';
   const ctaLabel=isMail?t('jobApplyEmail'):(m.contactType==='link'?t('jobViewSource'):t('jobApplyWa'));
   // contact button goes straight to the employer; the number/email itself
   // is never shown as page text
-  return `<article class="job-card">${img}<div class="body"><div class="job-title">${esc(m.title||'')}</div>${meta?`<div class="job-meta">${esc(meta)}</div>`:''}${salary}${desc}${posted}${src}<a class="job-cta${isMail?' email':''}" href="${esc(m.link||m.sourceUrl||'#')}" target="_blank" rel="noopener">${ctaLabel}</a></div></article>`;
+  return `<article class="job-card${slot?' job-card--slot':''}"><div class="job-main"><div class="job-title">${esc(m.title||'')}</div>${company}${salary}<div class="job-meta">${posted}<span class="job-src">${src}</span></div>${desc}</div><div class="job-side">${closeHtml}<a class="job-cta${isMail?' email':''}" href="${esc(m.link||m.sourceUrl||'#')}" target="_blank" rel="noopener">${ctaLabel}</a></div></article>`;
 }
 function renderJobs(){
   const grid=$('#jobs-grid'); if(!grid)return;
