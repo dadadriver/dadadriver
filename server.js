@@ -256,9 +256,81 @@ function validateMerchantAd(b) {
   return { id: crypto.randomUUID(), photo, description, link, enabled: true };
 }
 async function publicMerchantAds() {
-  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' ORDER BY created_at ASC LIMIT 50`);
+  // Home ad-slot rotation only: imported job ads (kind='job') live on the
+  // Find-a-job page via /api/jobs, not in the every-10-drivers rotation.
+  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' AND COALESCE(json_extract(data,'$.kind'),'')<>'job' ORDER BY created_at ASC LIMIT 50`);
   return rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; })
     .filter(d => d.enabled !== false);
+}
+
+// ---------- job ads (招聘需求, e.g. imported from ArabDriverJobs) ----------
+// Stored in the same ads table; data JSON carries the extended fields:
+// kind='job', title/company/city/country/salary/postedDate/source/sourceUrl,
+// link (wa.me / mailto: / https detail link), photo optional, description.
+function cleanJobLink(v) {
+  const raw = String(v ?? '').trim().slice(0, 600);
+  const wa = raw.match(/wa\.me\/(\d{8,15})/i);
+  if (wa) return 'https://wa.me/' + wa[1];
+  const mail = raw.match(/^(?:mailto:)?([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/);
+  if (mail) return 'mailto:' + mail[1];
+  if (/^https:\/\/[^\s]+$/i.test(raw)) return raw;
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length >= 8 && digits.length <= 15 && /^[+\d][\d\s()-]*$/.test(raw)) return 'https://wa.me/' + digits;
+  return '';
+}
+function validateJobAd(b) {
+  b = b || {};
+  const title = clean(b.title, 200);
+  const sourceUrl = clean(b.sourceUrl, 600);
+  const country = clean(b.country, 4).toUpperCase();
+  const link = cleanJobLink(b.link ?? b.whatsapp ?? b.email);
+  if (!title || !/^https:\/\/[^\s]+$/i.test(sourceUrl) || !link) return null;
+  if (country && !/^[A-Z]{2}$/.test(country)) return null;
+  let photo = cleanPhoto(b.photo);
+  if (!photo && /^https:\/\/[^\s]+$/i.test(String(b.photo || '').trim())) photo = String(b.photo).trim().slice(0, 600);
+  return {
+    // deterministic id from the source URL: re-importing never duplicates
+    id: 'job-' + crypto.createHash('sha256').update(sourceUrl).digest('hex').slice(0, 32),
+    kind: 'job',
+    title,
+    company: clean(b.company, 120),
+    city: clean(b.city, 80),
+    country,
+    salary: clean(b.salary, 120),
+    postedDate: clean(b.postedDate, 40),
+    source: clean(b.source, 60) || 'ArabDriverJobs',
+    sourceUrl,
+    link,
+    contactType: link.startsWith('mailto:') ? 'email' : (link.includes('wa.me/') ? 'whatsapp' : 'link'),
+    description: clean(b.description, 600),
+    photo,
+    enabled: true,
+  };
+}
+async function publicJobs(url) {
+  const { limit, offset } = pageParams(url, 50, 500);
+  const where = [`status='approved'`, `COALESCE(json_extract(data,'$.enabled'),1)<>0`];
+  const args = [];
+  const country = (url.searchParams.get('country') || '').toUpperCase();
+  const city = clean(url.searchParams.get('city') || '', 80);
+  // Job ads must match the country/city filter; legacy merchant ads (no
+  // kind) are hiring posts too and stay visible under any filter.
+  if (/^[A-Z]{2}$/.test(country)) {
+    where.push(`(COALESCE(json_extract(data,'$.kind'),'')<>'job' OR json_extract(data,'$.country')=?)`);
+    args.push(country);
+  }
+  if (city) {
+    where.push(`(COALESCE(json_extract(data,'$.kind'),'')<>'job' OR json_extract(data,'$.city')=?)`);
+    args.push(city);
+  }
+  const whereSql = ' WHERE ' + where.join(' AND ');
+  const countRows = await sql(`SELECT COUNT(*) AS c FROM ads${whereSql}`, args);
+  const total = Number(countRows[0]?.c || 0);
+  const rows = await sql(
+    `SELECT data,created_at FROM ads${whereSql} ORDER BY COALESCE(json_extract(data,'$.postedDate'),'') DESC, created_at DESC LIMIT ? OFFSET ?`,
+    [...args, limit, offset]);
+  const jobs = rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; });
+  return { jobs, total, limit, offset, hasMore: offset + jobs.length < total };
 }
 
 // ---------- visit counting + admin stats ----------
@@ -587,6 +659,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/ad' && req.method === 'GET') {
       return sendJson(res, 200, { ad: await getAdConfig(), ads: await publicMerchantAds() });
     }
+    if (p === '/api/jobs' && req.method === 'GET') {
+      return sendJson(res, 200, await publicJobs(url));
+    }
     if (p === '/api/ads' && req.method === 'POST') {
       const ad = validateMerchantAd(await readBody(req));
       if (!ad) return sendJson(res, 400, { error: 'photo, description and WhatsApp required' });
@@ -828,8 +903,36 @@ const server = http.createServer(async (req, res) => {
         await sql(`INSERT INTO settings (key,value) VALUES ('adConfig',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, [JSON.stringify(ad)]);
         return sendJson(res, 200, { ok: true, ad });
       }
+      if (p === '/api/admin/import-jobs' && req.method === 'POST') {
+        // Bulk-import job ads (approved immediately). Id is a hash of
+        // sourceUrl, so re-importing the same listing counts as duplicate.
+        const b = await readBody(req);
+        const rowsIn = Array.isArray(b.rows) ? b.rows : null;
+        if (!rowsIn) return sendJson(res, 400, { error: 'rows array required' });
+        if (rowsIn.length > 1000) return sendJson(res, 400, { error: 'too many rows, max 1000 per request' });
+        const existing = await sql(`SELECT id FROM ads`);
+        const seen = new Set(existing.map(r => r.id));
+        let imported = 0, duplicates = 0, invalid = 0;
+        const toInsert = [];
+        const base = Date.now();
+        rowsIn.forEach((row, i) => {
+          const d = validateJobAd(row || {});
+          if (!d) { invalid++; return; }
+          if (seen.has(d.id)) { duplicates++; return; }
+          seen.add(d.id);
+          toInsert.push([d.id, 'approved', JSON.stringify(d), base - i]);
+          imported++;
+        });
+        for (let i = 0; i < toInsert.length; i += 200) {
+          const chunk = toInsert.slice(i, i + 200);
+          const placeholders = chunk.map(() => '(?,?,?,?)').join(',');
+          await sql(`INSERT INTO ads (id,status,data,created_at) VALUES ${placeholders}`, chunk.flat());
+        }
+        return sendJson(res, 200, { ok: true, total: rowsIn.length, imported, duplicates, invalid });
+      }
       if (p === '/api/admin/ads' && req.method === 'GET') {
-        const rows = await sql(`SELECT id,status,data,created_at FROM ads ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 200`);
+        const { limit: adsLimit, offset: adsOffset } = pageParams(url, 500, 1000);
+        const rows = await sql(`SELECT id,status,data,created_at FROM ads ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created_at DESC LIMIT ? OFFSET ?`, [adsLimit, adsOffset]);
         return sendJson(res, 200, { ads: rows.map(r => ({ ...JSON.parse(r.data), status: r.status, createdAt: Number(r.created_at) || null })) });
       }
       const am = p.match(/^\/api\/admin\/ads\/(approve|delete|toggle)\/(.+)$/);
