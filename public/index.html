@@ -92,10 +92,10 @@ h2.count span{color:#5a6b85;font-size:15px;font-weight:400}
 .grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
 @media(min-width:1100px){.grid{grid-template-columns:1fr 1fr 1fr}}
-.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(10,42,107,.08);cursor:pointer;position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(118px,1fr);min-height:168px}
+.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(10,42,107,.08);cursor:pointer;position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(118px,1fr);height:178px}
 .card .side{display:flex;flex-direction:column;gap:8px;padding:10px;padding-inline-start:0;min-width:0}
 .card .side .wa{margin-top:0;padding:9px 6px;font-size:13.5px;white-space:nowrap}
-@media(max-width:420px){.card{grid-template-columns:minmax(0,1.45fr) minmax(104px,.95fr);min-height:158px}.card .body{padding:10px}.card .side{padding:8px;padding-inline-start:0}}
+@media(max-width:420px){.card{grid-template-columns:minmax(0,1.45fr) minmax(104px,.95fr);height:168px}.card .body{padding:10px}.card .side{padding:8px;padding-inline-start:0}.card .vimg{height:104px}.grid .ad-card,.job-card--slot{height:168px!important}}
 .card.featured-card{box-shadow:0 0 0 2px #f5b301,0 4px 14px rgba(245,179,1,.35)}
 .badges{position:absolute;top:10px;inset-inline-start:10px;display:flex;gap:6px;z-index:2;flex-wrap:wrap}
 .badge{border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -111,8 +111,10 @@ h2.count span{color:#5a6b85;font-size:15px;font-weight:400}
 .map-pin{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .map-pin.featured{background:linear-gradient(135deg,#ffd54d,#f5b301)}
 .map-pin.pinned{background:#0b5ed7}
-.card .vimg{width:100%;flex:1;min-height:104px;object-fit:cover;background:#dbe7fa;display:block;border-radius:12px}
-.card .body{padding:12px;min-width:0}
+.card .vimg{width:100%;flex:0 0 auto;height:112px;object-fit:cover;object-position:center;background:#dbe7fa;display:block;border-radius:12px}
+.card .body{padding:12px;min-width:0;overflow:hidden}
+.card .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tags{max-height:60px;overflow:hidden}
 .row{display:flex;align-items:center;gap:9px}
 .avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#dbe7fa;flex:0 0 auto}
 .name{font-size:16.5px;font-weight:700;line-height:1.25}
@@ -192,7 +194,9 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .poster-dots span.on{background:#fff}
 @media(max-width:900px){.jobs-layout{grid-template-columns:minmax(0,1fr)}.jobs-poster{display:none}}
 .job-card{background:#fff;border:1px solid #c9d8f2;border-radius:10px;box-shadow:0 1px 4px rgba(10,42,107,.05);display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:16px;padding:14px 16px;align-items:start}
-.job-card--slot{grid-column:1/-1;padding:10px 14px}
+.job-card--slot{grid-column:1/-1;padding:10px 14px;height:178px;overflow:hidden;align-items:center}
+.job-card--slot .job-main{max-height:100%;overflow:hidden}
+.job-card--slot .job-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .job-main{min-width:0;display:flex;flex-direction:column;gap:5px}
 .job-title{font-size:19px;font-weight:700;line-height:1.35;color:#0b3d91}
 .job-company{font-size:14.5px;color:#12233d;line-height:1.45}
@@ -208,6 +212,11 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .job-side{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .job-cta{display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:8px;padding:10px 6px;text-decoration:none;font-size:14px;line-height:1.3}
 .job-cta.email{background:#0b5ed7}
+.grid .ad-card{height:178px;flex-direction:row}
+.grid .ad-card img{width:38%;height:100%;flex:0 0 auto;object-fit:cover}
+.grid .ad-card .body{padding:12px 14px;min-width:0;overflow:hidden}
+.grid .ad-card .ad-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.grid .ad-card .ad-cta{padding:9px}
 .job-card--slot .job-title{font-size:16.5px}
 .job-card--slot .job-details{display:none}
 @media(max-width:560px){.job-card{grid-template-columns:minmax(0,1fr) 116px;gap:10px;padding:11px 12px}.job-title{font-size:15.5px}.job-company{font-size:13px}.job-meta{font-size:12.5px}.job-cta{font-size:12.5px;padding:8px 4px}}
