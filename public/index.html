@@ -149,6 +149,10 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn.ghost{background:#eef3fb;color:#0b3d91}
 .btn.red{background:#fdecec;color:#c62828}
 .btn.small{padding:9px;font-size:14px;margin-top:8px}
+.reg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 2px}
+.reg-row .btn{margin-top:0}
+.btn.green{background:#0a9d58;color:#fff}
+@media(max-width:560px){.reg-row{gap:8px}.reg-row .btn{font-size:14px;padding:12px 6px}}
 .empty{text-align:center;color:#5a6b85;padding:48px 0;font-size:15px}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
 .stat-card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(10,42,107,.06);text-align:center}
@@ -220,6 +224,10 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     </div>
   </div>
   <main>
+    <div class="reg-row">
+      <button class="btn blue" id="reg-jobseek" type="button" data-i18n="regJobseek"></button>
+      <button class="btn green" id="reg-hiring" type="button" data-i18n="regHiring"></button>
+    </div>
     <div id="pane-jobs" class="hidden">
       <h2 class="count"><span data-i18n="findJobs"></span> <span id="jobs-count"></span></h2>
       <div class="grid" id="jobs-grid"></div>
@@ -431,10 +439,10 @@ Object.assign(I18N.zh,{cityAdminToggle:'城市管理员功能（关闭时不显�
 Object.assign(I18N.en,{cityAdminToggle:'City admin feature (off: no application entry, WhatsApp unlocked)'});
 Object.assign(I18N.ar,{cityAdminToggle:'ميزة مسؤول المدينة (إيقاف: لا طلب ولا قفل واتساب)'});
 Object.assign(I18N.ur,{cityAdminToggle:'شہر منتظم فیچر (بند: درخواست نہیں، واٹس ایپ کھلا)'});
-Object.assign(I18N.zh,{findDrivers:'找司机',findDriversSub:'寻找合适的司机人才',searchDrivers:'搜索司机 →',findJobs:'找工作',findJobsSub:'寻找司机招聘职位',searchJobs:'搜索工作 →',jobsUnit:'条'});
-Object.assign(I18N.en,{findDrivers:'Find a driver',findDriversSub:'Find the right driver for you',searchDrivers:'Search drivers →',findJobs:'Find a job',findJobsSub:'Find driver job openings',searchJobs:'Search jobs →',jobsUnit:'ads'});
-Object.assign(I18N.ar,{findDrivers:'ابحث عن سائق',findDriversSub:'اعثر على السائق المناسب لك',searchDrivers:'ابحث عن سائقين ←',findJobs:'ابحث عن عمل',findJobsSub:'اعثر على وظائف سائقين',searchJobs:'ابحث عن وظائف ←',jobsUnit:'إعلان'});
-Object.assign(I18N.ur,{findDrivers:'ڈرائیور تلاش کریں',findDriversSub:'اپنے لیے موزوں ڈرائیور تلاش کریں',searchDrivers:'ڈرائیور تلاش کریں ←',findJobs:'نوکری تلاش کریں',findJobsSub:'ڈرائیور کی نوکریاں تلاش کریں',searchJobs:'نوکریاں تلاش کریں ←',jobsUnit:'اشتہار'});
+Object.assign(I18N.zh,{findDrivers:'找司机',findDriversSub:'寻找合适的司机人才',searchDrivers:'搜索司机 →',findJobs:'找工作',findJobsSub:'寻找司机招聘职位',searchJobs:'搜索工作 →',jobsUnit:'条',regJobseek:'登记求职信息',regHiring:'登记招聘信息'});
+Object.assign(I18N.en,{findDrivers:'Find a driver',findDriversSub:'Find the right driver for you',searchDrivers:'Search drivers →',findJobs:'Find a job',findJobsSub:'Find driver job openings',searchJobs:'Search jobs →',jobsUnit:'ads',regJobseek:'Register as job seeker',regHiring:'Register a hiring need'});
+Object.assign(I18N.ar,{findDrivers:'ابحث عن سائق',findDriversSub:'اعثر على السائق المناسب لك',searchDrivers:'ابحث عن سائقين ←',findJobs:'ابحث عن عمل',findJobsSub:'اعثر على وظائف سائقين',searchJobs:'ابحث عن وظائف ←',jobsUnit:'إعلان',regJobseek:'سجّل معلوماتك كباحث عن عمل',regHiring:'سجّل احتياج توظيف'});
+Object.assign(I18N.ur,{findDrivers:'ڈرائیور تلاش کریں',findDriversSub:'اپنے لیے موزوں ڈرائیور تلاش کریں',searchDrivers:'ڈرائیور تلاش کریں ←',findJobs:'نوکری تلاش کریں',findJobsSub:'ڈرائیور کی نوکریاں تلاش کریں',searchJobs:'نوکریاں تلاش کریں ←',jobsUnit:'اشتہار',regJobseek:'نوکری کی تلاش کی معلومات درج کریں',regHiring:'بھرتی کی معلومات درج کریں'});
 let lang=(location.pathname.match(/^\/(zh|en|ar|ur)\/?$/)||[])[1]||(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
 if(!['ar','en','ur','zh'].includes(lang)){const saved=localStorage.getItem('dadadriver-lang');lang=['ar','en','ur','zh'].includes(saved)?saved:'ar';}
 let drivers=[], totalDrivers=0, listLoading=false, listSeq=0;
@@ -594,6 +602,8 @@ function setHomeTab(tab){
 }
 $('#mode-drivers').onclick=()=>{showView('home');setHomeTab('drivers')};
 $('#mode-jobs').onclick=()=>{showView('home');setHomeTab('jobs')};
+$('#reg-jobseek').onclick=()=>{showView('publish');document.querySelector('[data-pubmode="driver"]').click()};
+$('#reg-hiring').onclick=()=>{showView('publish');document.querySelector('[data-pubmode="merchant"]').click()};
 $('#jobs-publish').onclick=()=>{showView('publish');document.querySelector('[data-pubmode="merchant"]').click()};
 function renderList(){
   const list=drivers;
