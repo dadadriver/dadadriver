@@ -216,11 +216,6 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     <div class="chips" id="f-city"></div>
     <div id="driver-filters" style="display:flex;flex-direction:column;gap:10px">
       <input class="search" id="search" type="text">
-      <div class="chips" id="f-settle"></div>
-      <div class="selects">
-        <select id="f-vehicle"></select>
-        <select id="f-years"></select>
-      </div>
     </div>
   </div>
   <main>
@@ -496,9 +491,6 @@ function renderFilters(){
   $('#home-country').onchange=e=>{F.country=e.target.value;F.city='';renderFilters();reloadList()};
   const cities=F.country?COUNTRIES[F.country].cities:Object.values(COUNTRIES).flatMap(c=>c.cities);
   chips($('#f-city'),[['',t('allCities')],...cities.map(c=>[c,cityName(c)])],F.city,v=>{F.city=v;renderFilters();reloadList()});
-  chips($('#f-settle'),[['',t('allSettle')],['daily',t('daily')],['weekly',t('weekly')],['monthly',t('monthly')]],F.settle,v=>{F.settle=v;renderFilters();reloadList()});
-  $('#f-vehicle').innerHTML=`<option value="">${t('allVehicle')}</option>`+VEHICLES.map(v=>`<option value="${v}" ${v===F.vehicle?'selected':''}>${t(v)}</option>`).join('');
-  $('#f-years').innerHTML=`<option value="0">${t('yearsAny')}</option>`+[3,5,10,15].map(y=>`<option value="${y}" ${y===F.years?'selected':''}>${y}${t('yearsPlus')}</option>`).join('');
 }
 function filterQuery(extra={}){
   const q=new URLSearchParams();
@@ -1184,8 +1176,6 @@ document.querySelectorAll('#bottom-nav button').forEach(b=>b.onclick=()=>{
 });
 let searchTimer=null;
 $('#search').addEventListener('input',e=>{F.q=e.target.value;showView('home');setHomeTab('drivers');clearTimeout(searchTimer);searchTimer=setTimeout(reloadList,350)});
-$('#f-vehicle').onchange=e=>{F.vehicle=e.target.value;reloadList()};
-$('#f-years').onchange=e=>{F.years=Number(e.target.value);reloadList()};
 // infinite scroll: load next page when the sentinel nears the viewport
 if('IntersectionObserver' in window){
   new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))loadMore()},{rootMargin:'600px'}).observe($('#list-sentinel'));
