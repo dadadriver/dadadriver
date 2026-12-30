@@ -47,6 +47,9 @@ async function initDb() {
   await sql(`CREATE TABLE IF NOT EXISTS drivers (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   await sql(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   await sql(`CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
+  // Merchant hiring ads need no review: publish goes live immediately,
+  // and any ads still pending from before are approved too.
+  await sql(`UPDATE ads SET status='approved' WHERE status='pending'`);
   await sql(`CREATE TABLE IF NOT EXISTS city_managers (id TEXT PRIMARY KEY, status TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   // One-time sample sync (versioned): insert new samples, refresh existing
   // sample rows (photos/coords), never duplicate, and don't resurrect samples
@@ -241,7 +244,7 @@ async function getAdConfig() {
   catch { return { ...DEFAULT_AD }; }
 }
 
-// ---------- merchant ads (submitted, admin-reviewed, rotated in ad slots) ----------
+// ---------- merchant ads (no review, live on publish, rotated in ad slots) ----------
 function cleanWaLink(v) {
   const raw = String(v ?? '').trim();
   const digits = raw.replace(/\D/g, '');
@@ -256,27 +259,17 @@ function validateMerchantAd(b) {
   return { id: crypto.randomUUID(), photo, description, link, enabled: true };
 }
 async function publicMerchantAds() {
-  // Home ad-slot rotation (1 ad every 10 drivers): merchant ads and job ads
-  // (kind='job', e.g. imported ArabDriverJobs listings) rotate together,
-  // same as each other. Jobs newest first; merchant ads are interleaved at
-  // evenly spaced positions so neither kind crowds out the other.
-  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' ORDER BY created_at ASC LIMIT 500`);
-  const all = rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; })
-    .filter(d => d.enabled !== false);
-  const jobs = all.filter(d => d.kind === 'job')
-    .sort((a, b) => String(b.postedDate || '').localeCompare(String(a.postedDate || '')) || (b.createdAt || 0) - (a.createdAt || 0))
-    .map(d => ({ ...d, description: String(d.description || '').slice(0, 200) }));
-  const merchant = all.filter(d => d.kind !== 'job');
-  if (!jobs.length || !merchant.length) return [...jobs, ...merchant];
-  const out = [];
-  const step = Math.max(1, Math.round(jobs.length / merchant.length));
-  let mi = 0;
-  jobs.forEach((j, i) => {
-    out.push(j);
-    if ((i + 1) % step === 0 && mi < merchant.length) out.push(merchant[mi++]);
-  });
-  while (mi < merchant.length) out.push(merchant[mi++]);
-  return out;
+  // Home ad-slot rotation (1 ad every 10 drivers): merchant hiring ads and
+  // job ads (kind='job', e.g. imported ArabDriverJobs listings) together,
+  // newest published first. A job's publish time is its postedDate; a
+  // merchant ad's is when it was posted here.
+  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' ORDER BY created_at DESC LIMIT 500`);
+  const pubTime = d => (d.kind === 'job' && d.postedDate ? Date.parse(d.postedDate) || 0 : 0) || d.createdAt || 0;
+  return rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; })
+    .filter(d => d.enabled !== false)
+    .sort((a, b) => pubTime(b) - pubTime(a) || (b.createdAt || 0) - (a.createdAt || 0))
+    // ad-slot cards stay compact; full text remains on the Find-a-job page
+    .map(d => d.kind === 'job' ? { ...d, description: String(d.description || '').slice(0, 200) } : d);
 }
 
 // ---------- job ads (招聘需求, e.g. imported from ArabDriverJobs) ----------
@@ -343,7 +336,7 @@ async function publicJobs(url) {
   const countRows = await sql(`SELECT COUNT(*) AS c FROM ads${whereSql}`, args);
   const total = Number(countRows[0]?.c || 0);
   const rows = await sql(
-    `SELECT data,created_at FROM ads${whereSql} ORDER BY COALESCE(json_extract(data,'$.postedDate'),'') DESC, created_at DESC LIMIT ? OFFSET ?`,
+    `SELECT data,created_at FROM ads${whereSql} ORDER BY COALESCE(NULLIF(json_extract(data,'$.postedDate'),''), date(created_at/1000,'unixepoch')) DESC, created_at DESC LIMIT ? OFFSET ?`,
     [...args, limit, offset]);
   const jobs = rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; });
   return { jobs, total, limit, offset, hasMore: offset + jobs.length < total };
@@ -681,8 +674,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/ads' && req.method === 'POST') {
       const ad = validateMerchantAd(await readBody(req));
       if (!ad) return sendJson(res, 400, { error: 'photo, description and WhatsApp required' });
-      await sql(`INSERT INTO ads (id,status,data,created_at) VALUES (?,?,?,?)`, [ad.id, 'pending', JSON.stringify(ad), Date.now()]);
-      return sendJson(res, 201, { ok: true, status: 'pending' });
+      await sql(`INSERT INTO ads (id,status,data,created_at) VALUES (?,?,?,?)`, [ad.id, 'approved', JSON.stringify(ad), Date.now()]);
+      return sendJson(res, 201, { ok: true, status: 'approved', id: ad.id });
     }
 
     if (p === '/api/config' && req.method === 'GET') return sendJson(res,200,{cityAdminEnabled:await cityAdminEnabled()});
