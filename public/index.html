@@ -243,6 +243,19 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   </main>
 </section>
 
+<section id="view-map" class="hidden"><main>
+  <div class="map-bar" style="margin-top:0">
+    <button class="btn blue" id="locate-me" type="button" data-i18n="locateMe"></button>
+    <span class="loc-status" id="loc-status"></span>
+  </div>
+  <div id="map"></div>
+  <p class="privacy" data-i18n="mapPrivacy"></p>
+  <h2 class="count"><span id="nearby-title"></span> <span id="nearby-count"></span></h2>
+  <div class="empty hidden" id="map-empty"></div>
+  <p class="privacy" id="map-capped"></p>
+  <div id="nearby-list"></div>
+</main></section>
+
 <section id="view-publish" class="hidden"><main>
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <h2 class="count" id="pub-title" style="margin:0"></h2>
@@ -376,6 +389,7 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 <nav id="bottom-nav">
   <button data-view="home" class="on"><span class="ic">⌂</span><span data-i18n="navHome"></span></button>
+  <button data-view="map"><span class="ic">🗺</span><span data-i18n="navMap"></span></button>
   <button data-view="publish" class="pub"><span class="ic">+</span><span data-i18n="navPublish"></span></button>
   <button data-view="admin"><span class="ic">◉</span><span data-i18n="navAdmin"></span></button>
   <button data-view="cityadmin" id="nav-cityadmin" class="hidden"><span class="ic">🏙</span><span data-i18n="navCityAdmin"></span></button>
@@ -676,6 +690,15 @@ async function renderMap(){
     </div>`).join('');
   document.querySelectorAll('.near-item').forEach(c=>c.onclick=()=>showDetail(findDriver(c.dataset.id)));
 }
+
+$('#locate-me').onclick=()=>{
+  const st=$('#loc-status');st.textContent=t('locating');
+  if(!navigator.geolocation){st.textContent=t('locFailed');return}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    myLoc={lat:pos.coords.latitude,lng:pos.coords.longitude};st.textContent='';
+    homeMode='map';renderMap();
+  },()=>{st.textContent=t('locFailed')},{timeout:10000});
+};
 
 function shareUrl(d){return location.origin+'/?driver='+encodeURIComponent(d.id)}
 function shareText(d){return d.name+' · '+cityName(d.city)+' · '+t(d.vehicleType)+' '+(d.vehicleModel||'')+' — DaDadriver'}
@@ -1132,7 +1155,7 @@ $('#import-btn').onclick=async()=>{
 };
 
 function showView(v){
-  ['home','publish','admin','cityadmin'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
+  ['home','map','publish','admin','cityadmin'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('#bottom-nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   if(v==='admin'&&adminPass)loadAdmin();
   window.scrollTo(0,0);
@@ -1141,6 +1164,7 @@ document.querySelectorAll('#bottom-nav button').forEach(b=>b.onclick=()=>{
   showView(b.dataset.view);
   if(b.dataset.view==='home')setHomeTab('drivers');
   if(b.dataset.view==='home')setHomeMode();
+  if(b.dataset.view==='map'){homeMode='map';setTimeout(renderMap,60)}
 });
 let searchTimer=null;
 $('#search').addEventListener('input',e=>{F.q=e.target.value;showView('home');setHomeTab('drivers');clearTimeout(searchTimer);searchTimer=setTimeout(reloadList,350)});
@@ -1162,7 +1186,7 @@ function applyLang(){
   $('#pub-clear-location').textContent=t('clearLocation');
   if(pubLat!=null)$('#pub-loc-status').textContent='📍 '+t('locationSet');
   $('#import-title').textContent=t('importTitle');$('#import-hint').textContent=t('importHint');$('#import-btn').textContent=t('importBtn');$('#import-template').textContent=t('importTemplate');$('#auto-label').textContent=t('autoApprove');$('#approve-all').textContent=t('approveAll');$('#download-drivers').textContent=t('downloadDrivers');
-  renderAdAdmin();fillCityAdmin();renderLangs();renderFilters();renderList();renderJobs();fillPublish();
+  renderAdAdmin();fillCityAdmin();renderLangs();renderFilters();renderList();renderJobs();fillPublish();if(homeMode==='map'&&!$('#view-map').classList.contains('hidden'))renderMap();
   if(adminPass&&!$('#admin-panel').classList.contains('hidden'))loadAdmin();
 }
 async function loadDrivers(){
