@@ -149,10 +149,13 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn.ghost{background:#eef3fb;color:#0b3d91}
 .btn.red{background:#fdecec;color:#c62828}
 .btn.small{padding:9px;font-size:14px;margin-top:8px}
-.reg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 0}
-.reg-row .btn{margin-top:0;padding:10px;font-size:15px}
 .btn.green{background:#0a9d58;color:#fff}
-@media(max-width:560px){.reg-row{gap:8px}.reg-row .btn{font-size:14px;padding:12px 6px}}
+.action-row{display:grid;grid-template-columns:.62fr .62fr 1.38fr 1.38fr;gap:8px;margin:8px 0 2px}
+.action-row button{border:1px solid #c9d8f2;border-radius:999px;padding:9px 6px;font-size:14px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#5a6b85;font-family:inherit}
+.action-row button.on{background:#0b5ed7;border-color:#0b5ed7;color:#fff;font-weight:700}
+.action-row .act-seek{background:#0b5ed7;border-color:#0b5ed7;color:#fff;font-weight:700}
+.action-row .act-hire{background:#0a9d58;border-color:#0a9d58;color:#fff;font-weight:700}
+@media(max-width:560px){.action-row{gap:6px;grid-template-columns:.55fr .55fr 1.45fr 1.45fr}.action-row button{font-size:12.5px;padding:10px 2px}}
 .empty{text-align:center;color:#5a6b85;padding:48px 0;font-size:15px}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
 .stat-card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(10,42,107,.06);text-align:center}
@@ -219,9 +222,9 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     </div>
   </div>
   <main>
-    <div class="reg-row">
-      <button class="btn blue" id="reg-jobseek" type="button" data-i18n="regJobseek"></button>
-      <button class="btn green" id="reg-hiring" type="button" data-i18n="regHiring"></button>
+    <div class="action-row" id="reg-actions">
+      <button class="act-seek" id="reg-jobseek" type="button" data-i18n="regJobseek"></button>
+      <button class="act-hire" id="reg-hiring" type="button" data-i18n="regHiring"></button>
     </div>
     <div id="pane-jobs" class="hidden">
       <h2 class="count"><span data-i18n="findJobs"></span> <span id="jobs-count"></span></h2>
@@ -229,28 +232,12 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       <button class="btn blue" id="jobs-publish" type="button" data-i18n="pubMerchant"></button>
     </div>
     <div id="pane-drivers">
-    <div class="view-toggle" id="view-toggle">
-      <button data-mode="list" class="on" id="toggle-list"></button>
-      <button data-mode="map" id="toggle-map"></button>
-    </div>
     <div id="pane-list">
       <h2 class="count"><span id="list-title"></span> <span id="list-count"></span></h2>
       <div class="grid" id="grid"></div>
       <div class="empty hidden" id="empty"></div>
       <div class="sub" id="list-loading" style="text-align:center;padding:16px 0"></div>
       <div id="list-sentinel"></div>
-    </div>
-    <div id="pane-map" class="hidden">
-      <div class="map-bar">
-        <button class="btn blue" id="locate-me" type="button"></button>
-        <span class="loc-status" id="loc-status"></span>
-      </div>
-      <div id="map"></div>
-      <p class="privacy" id="map-privacy"></p>
-      <p class="privacy" id="map-capped"></p>
-      <h2 class="count"><span id="nearby-title"></span> <span id="nearby-count"></span></h2>
-      <div id="nearby-list"></div>
-      <div class="empty hidden" id="map-empty"></div>
     </div>
     </div>
   </main>
@@ -389,7 +376,6 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 <nav id="bottom-nav">
   <button data-view="home" class="on"><span class="ic">⌂</span><span data-i18n="navHome"></span></button>
-  <button data-view="home" data-map-mode="1"><span class="ic">🗺</span><span data-i18n="navMap"></span></button>
   <button data-view="publish" class="pub"><span class="ic">+</span><span data-i18n="navPublish"></span></button>
   <button data-view="admin"><span class="ic">◉</span><span data-i18n="navAdmin"></span></button>
   <button data-view="cityadmin" id="nav-cityadmin" class="hidden"><span class="ic">🏙</span><span data-i18n="navCityAdmin"></span></button>
@@ -519,7 +505,6 @@ async function reloadList(){
   if(seq!==listSeq)return;
   listLoading=false;
   renderList();
-  if(homeMode==='map')renderMap();
 }
 async function loadMore(){
   if(listLoading||drivers.length>=totalDrivers)return;
@@ -625,14 +610,7 @@ function renderList(){
   updateListLoading();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setHomeMode(mode){
-  homeMode=mode;
-  $('#pane-list').classList.toggle('hidden',mode!=='list');
-  $('#pane-map').classList.toggle('hidden',mode!=='map');
-  document.querySelectorAll('#view-toggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
-  if(mode==='map')setTimeout(renderMap,60);
-}
-document.querySelectorAll('#view-toggle button').forEach(b=>b.onclick=()=>setHomeMode(b.dataset.mode));
+function setHomeMode(){homeMode='list';$('#pane-list').classList.remove('hidden')}
 function ensureMainMap(){
   if(mainMap||typeof L==='undefined')return;
   mainMap=L.map('map').setView([24.7136,46.6753],5);
@@ -698,15 +676,6 @@ async function renderMap(){
     </div>`).join('');
   document.querySelectorAll('.near-item').forEach(c=>c.onclick=()=>showDetail(findDriver(c.dataset.id)));
 }
-$('#locate-me').onclick=()=>{
-  if(!navigator.geolocation){toast(t('locFailed'));return}
-  $('#loc-status').textContent=t('locating');
-  navigator.geolocation.getCurrentPosition(pos=>{
-    myLoc={lat:pos.coords.latitude,lng:pos.coords.longitude};
-    $('#loc-status').textContent='';
-    renderMap();renderList();
-  },()=>{$('#loc-status').textContent='';toast(t('locFailed'))},{timeout:10000});
-};
 
 function shareUrl(d){return location.origin+'/?driver='+encodeURIComponent(d.id)}
 function shareText(d){return d.name+' · '+cityName(d.city)+' · '+t(d.vehicleType)+' '+(d.vehicleModel||'')+' — DaDadriver'}
@@ -1171,8 +1140,7 @@ function showView(v){
 document.querySelectorAll('#bottom-nav button').forEach(b=>b.onclick=()=>{
   showView(b.dataset.view);
   if(b.dataset.view==='home')setHomeTab('drivers');
-  if(b.dataset.mapMode)setHomeMode('map');
-  else if(b.dataset.view==='home')setHomeMode('list');
+  if(b.dataset.view==='home')setHomeMode();
 });
 let searchTimer=null;
 $('#search').addEventListener('input',e=>{F.q=e.target.value;showView('home');setHomeTab('drivers');clearTimeout(searchTimer);searchTimer=setTimeout(reloadList,350)});
@@ -1190,14 +1158,11 @@ function applyLang(){
   document.querySelectorAll('[data-foot]').forEach(el=>el.style.display=el.dataset.foot===lang?'':'none');
   $('#pub-title').textContent=t('pubTitle');$('#pub-submit').textContent=t('submit');$('#pubmode-driver').textContent=t('pubDriver');$('#pubmode-merchant').textContent=t('pubMerchant');$('#merchant-submit').textContent=t('merchantSubmit');
   $('#admin-title').textContent=t('adminTitle');$('#admin-login-btn').textContent=t('login');
-  $('#toggle-list').textContent=t('listView');$('#toggle-map').textContent=t('mapView');
-  $('#locate-me').textContent=t('locateMe');$('#map-privacy').textContent=t('mapPrivacy');
   $('#pub-toggle-map').textContent=t('chooseOnMap');$('#pub-use-location').textContent=t('useMyLocation');
   $('#pub-clear-location').textContent=t('clearLocation');
   if(pubLat!=null)$('#pub-loc-status').textContent='📍 '+t('locationSet');
   $('#import-title').textContent=t('importTitle');$('#import-hint').textContent=t('importHint');$('#import-btn').textContent=t('importBtn');$('#import-template').textContent=t('importTemplate');$('#auto-label').textContent=t('autoApprove');$('#approve-all').textContent=t('approveAll');$('#download-drivers').textContent=t('downloadDrivers');
   renderAdAdmin();fillCityAdmin();renderLangs();renderFilters();renderList();renderJobs();fillPublish();
-  if(homeMode==='map')renderMap();
   if(adminPass&&!$('#admin-panel').classList.contains('hidden'))loadAdmin();
 }
 async function loadDrivers(){
