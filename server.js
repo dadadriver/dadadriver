@@ -256,11 +256,27 @@ function validateMerchantAd(b) {
   return { id: crypto.randomUUID(), photo, description, link, enabled: true };
 }
 async function publicMerchantAds() {
-  // Home ad-slot rotation only: imported job ads (kind='job') live on the
-  // Find-a-job page via /api/jobs, not in the every-10-drivers rotation.
-  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' AND COALESCE(json_extract(data,'$.kind'),'')<>'job' ORDER BY created_at ASC LIMIT 50`);
-  return rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; })
+  // Home ad-slot rotation (1 ad every 10 drivers): merchant ads and job ads
+  // (kind='job', e.g. imported ArabDriverJobs listings) rotate together,
+  // same as each other. Jobs newest first; merchant ads are interleaved at
+  // evenly spaced positions so neither kind crowds out the other.
+  const rows = await sql(`SELECT data,created_at FROM ads WHERE status='approved' ORDER BY created_at ASC LIMIT 500`);
+  const all = rows.map(r => { const d = JSON.parse(r.data); d.createdAt = Number(r.created_at) || null; return d; })
     .filter(d => d.enabled !== false);
+  const jobs = all.filter(d => d.kind === 'job')
+    .sort((a, b) => String(b.postedDate || '').localeCompare(String(a.postedDate || '')) || (b.createdAt || 0) - (a.createdAt || 0))
+    .map(d => ({ ...d, description: String(d.description || '').slice(0, 200) }));
+  const merchant = all.filter(d => d.kind !== 'job');
+  if (!jobs.length || !merchant.length) return [...jobs, ...merchant];
+  const out = [];
+  const step = Math.max(1, Math.round(jobs.length / merchant.length));
+  let mi = 0;
+  jobs.forEach((j, i) => {
+    out.push(j);
+    if ((i + 1) % step === 0 && mi < merchant.length) out.push(merchant[mi++]);
+  });
+  while (mi < merchant.length) out.push(merchant[mi++]);
+  return out;
 }
 
 // ---------- job ads (招聘需求, e.g. imported from ArabDriverJobs) ----------
