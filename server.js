@@ -598,7 +598,7 @@ function driverWhere(url, { admin = false } = {}) {
   }
   return { whereSql: where.length ? ' WHERE ' + where.join(' AND ') : '', args };
 }
-const DRIVER_ORDER = `ORDER BY COALESCE(json_extract(data,'$.pinned'),0) DESC, COALESCE(json_extract(data,'$.featured'),0) DESC, created_at DESC`;
+const DRIVER_ORDER = `ORDER BY COALESCE(json_extract(data,'$.pinned'),0) DESC, created_at DESC`;
 
 
 // Localized SEO landing pages: /zh /en /ar /ur serve the SPA with
