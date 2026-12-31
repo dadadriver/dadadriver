@@ -77,7 +77,7 @@ header p{opacity:.9;font-size:12px;margin-top:1px;line-height:1.3}
 .mode-card.jobs h3{color:#0a8a4d}.mode-card.jobs .go{background:#0a9d58}
 .mode-card.on.drivers{border-color:#7db3f5}
 .mode-card.on.jobs{border-color:#5fd39a}
-@media(max-width:560px){.mode-cards{gap:6px}.mode-card{padding:7px 8px;column-gap:6px}.mode-card h3{font-size:15px}.mode-card p{font-size:10.5px}.mode-card .go{font-size:12px;padding:6px 8px}.mode-card .ic{font-size:15px}}
+@media(max-width:560px){.mode-cards{gap:6px}.mode-card{padding:9px 10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:0;row-gap:2px;align-items:start}.mode-card .ic{display:none}.mode-card h3{font-size:16px;white-space:nowrap}.mode-card p{font-size:11px;line-height:1.35;min-height:30px}.mode-card .go{grid-row:auto;grid-column:1;width:100%;font-size:12.5px;padding:7px 6px;margin-top:5px}}
 .trust{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;opacity:.95}
 .filters{padding:6px 16px 0;display:flex;flex-direction:column;gap:5px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
@@ -203,8 +203,8 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .job-desc{margin-top:6px;line-height:1.55}
 .job-src{font-size:12.5px;color:#5a6b85}
 .job-src a{color:#0b5ed7;text-decoration:none;font-weight:600}
-.job-side{display:flex;flex-direction:column;gap:8px;align-items:stretch}
-.job-cta{display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:8px;padding:10px 6px;text-decoration:none;font-size:14px;line-height:1.3}
+.job-side{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:100%;min-width:0}
+.job-cta{display:block;width:100%;text-align:center;background:#25d366;color:#fff;font-weight:700;border-radius:8px;padding:10px 6px;text-decoration:none;font-size:14px;line-height:1.3}
 .job-cta.email{background:#0b5ed7}
 .grid .ad-card{height:198px;flex-direction:row}
 .grid .ad-card img{width:38%;height:100%;flex:0 0 auto;object-fit:cover}
@@ -790,7 +790,7 @@ function renderPoster(){
 function renderJobs(){
   renderPoster();
   const grid=$('#jobs-grid'); if(!grid)return;
-  let cards=jobs.map(jobCardHtml);
+  let cards=jobs.map(m=>jobCardHtml(m,false));
   if(jobsLoaded&&!jobs.length&&!jobsLoading){
     const house=adCardHtml(0); if(house)cards=[house];
   }
