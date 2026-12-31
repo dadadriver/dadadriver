@@ -559,11 +559,13 @@ function driverWhere(url, { admin = false } = {}) {
     else if (source === 'sample') where.push(`COALESCE(json_extract(data,'$.sample'),0)=1`);
     else if (source === 'test') where.push(`json_extract(data,'$.testBatch') IS NOT NULL`);
     else if (source === 'self') where.push(`COALESCE(json_extract(data,'$.sample'),0)=0 AND COALESCE(json_extract(data,'$.imported'),0)=0 AND json_extract(data,'$.testBatch') IS NULL`);
-    const flag = sp.get('flag');
-    if (flag === 'featured' || flag === 'pinned') where.push(`COALESCE(json_extract(data,'$.${flag}'),0)=1`);
   } else {
     where.push(`status='approved'`);
   }
+  // Public list may also filter by flag: the home page fetches the
+  // featured pool for the every-9-cards showcase slot.
+  const flag = sp.get('flag');
+  if (flag === 'featured' || flag === 'pinned') where.push(`COALESCE(json_extract(data,'$.${flag}'),0)=1`);
   const country = (sp.get('country') || '').toUpperCase();
   if (/^[A-Z]{2}$/.test(country)) { where.push(`json_extract(data,'$.country')=?`); args.push(country); }
   const city = clean(sp.get('city') || '', 60);
