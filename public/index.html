@@ -237,6 +237,34 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seo-footer{padding:18px 16px 8px;color:#5a6b85;font-size:12.5px;line-height:1.7;max-width:1100px;margin:0 auto}
 .seo-footer h2{font-size:15px;color:#33475f;margin-bottom:6px}
 .seo-footer p{margin-bottom:6px}
+
+.admin-tabs{position:sticky;top:0;z-index:15;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;background:#eef3fb;scrollbar-width:none}
+.admin-tabs::-webkit-scrollbar{display:none}
+.admin-tabs button{flex:0 0 auto;border:1.5px solid #c9d8f2;background:#fff;color:#33475f;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.admin-tabs button.on{background:#0b5ed7;border-color:#0b5ed7;color:#fff}
+.admin-tabs .badge-n{background:#e53935;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-inline-start:6px}
+.admin-tabs button.on .badge-n{background:#fff;color:#c62828}
+.admin-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.admin-quick button{background:#fff;border:0;border-radius:14px;padding:16px 14px;text-align:start;cursor:pointer;font-family:inherit;box-shadow:0 2px 8px rgba(10,42,107,.06)}
+.admin-quick .qt{font-size:15.5px;font-weight:800;color:#0b3d91}
+.admin-quick .qd{font-size:12.5px;color:#5a6b85;margin-top:4px;line-height:1.45}
+.admin-toolbar{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(10,42,107,.06)}
+.admin-toolbar .search{margin-bottom:10px}
+.admin-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.admin-filters select{padding:9px 10px;font-size:13.5px}
+.admin-seg{display:flex;background:#eef3fb;border-radius:999px;padding:3px;margin-bottom:10px}
+.admin-seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px 4px;font-size:13.5px;color:#5a6b85;cursor:pointer;font-family:inherit;white-space:nowrap}
+.admin-seg button.on{background:#0b5ed7;color:#fff;font-weight:700}
+.admin-row{display:flex;gap:12px;align-items:flex-start}
+.admin-row .main{flex:1;min-width:0}
+.admin-row .acts{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.admin-row .acts .btn{width:auto;margin:0;padding:8px 16px;font-size:13.5px;white-space:nowrap}
+.admin-row .flag-toggles{margin-top:8px;gap:6px}
+.admin-row .flag-toggle{padding:5px 11px;font-size:12.5px}
+.admin-row .flag-toggle input{width:16px;height:16px}
+.tag.pending-tag{background:#fff3cd;color:#7a5200;font-weight:800}
+.tag.live-tag{background:#e7f6ec;color:#137333;font-weight:700}
+@media(max-width:560px){.admin-row{flex-direction:column}.admin-row .acts{flex-direction:row;width:100%}.admin-row .acts .btn{flex:1}}
 .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#12233d;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;z-index:50;display:none;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -358,10 +386,57 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     <button class="btn blue" id="admin-login-btn"></button>
   </div>
   <div id="admin-panel" class="hidden">
+    <div class="admin-tabs" id="admin-tabs">
+      <button type="button" data-atab="overview"></button>
+      <button type="button" data-atab="drivers"></button>
+      <button type="button" data-atab="ads"></button>
+      <button type="button" data-atab="data"></button>
+      <button type="button" data-atab="adslot"></button>
+      <button type="button" data-atab="city"></button>
+    </div>
+    <div data-apane="overview">
     <div class="stats-title" id="stats-title"></div>
     <div class="stats-grid" id="admin-stats"></div>
     <div class="switch"><span id="auto-label"></span><input type="checkbox" id="auto-toggle"></div>
     <button class="btn ghost" id="approve-all" style="margin:0 0 10px"></button>
+    
+      <div class="admin-quick" id="admin-quick"></div>
+    </div>
+    <div data-apane="drivers" class="hidden">
+      <div class="admin-toolbar">
+        <input class="search" type="text" id="admin-search">
+        <div class="admin-seg" id="admin-status-seg">
+          <button type="button" data-astatus=""></button>
+          <button type="button" data-astatus="pending"></button>
+          <button type="button" data-astatus="approved"></button>
+        </div>
+        <div class="admin-filters">
+          <select id="admin-f-source"></select>
+          <select id="admin-f-country"></select>
+          <select id="admin-f-vehicle"></select>
+          <select id="admin-f-flag"></select>
+        </div>
+      </div>
+      <div class="sub" id="admin-count" style="margin:0 0 10px"></div>
+      <div id="admin-list"></div>
+      <button class="btn ghost hidden" id="admin-more" style="margin:4px 0 14px"></button>
+    </div>
+    <div data-apane="ads" class="hidden">
+      <div class="stats-title" id="merchant-admin-title"></div>
+
+      <div class="admin-toolbar">
+        <input class="search" type="text" id="admin-ads-search">
+        <div class="admin-seg" id="admin-ads-seg">
+          <button type="button" data-adkind="all"></button>
+          <button type="button" data-adkind="job"></button>
+          <button type="button" data-adkind="merchant"></button>
+          <button type="button" data-adkind="off"></button>
+        </div>
+      </div>
+      <div class="sub" id="admin-ads-count" style="margin:0 0 10px"></div>
+      <div id="admin-ads"></div>
+    </div>
+    <div data-apane="data" class="hidden">
     <button class="btn blue" id="download-drivers" style="margin:0 0 10px"></button>
     <div class="admin-item" id="import-box">
       <div class="name" id="import-title"></div>
@@ -371,6 +446,9 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       <button class="btn ghost" id="import-template" style="margin:0 0 4px"></button>
       <div class="sub" id="import-result" style="margin-top:8px;white-space:pre-line"></div>
     </div>
+    
+    </div>
+    <div data-apane="adslot" class="hidden">
     <div class="admin-item" id="ad-box">
       <div class="name" id="ad-admin-title"></div>
       <div class="sub" id="ad-admin-hint" style="margin:6px 0 10px"></div>
@@ -389,13 +467,14 @@ form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       <button class="btn blue" id="ad-save" style="margin:6px 0 4px"></button>
       <div class="sub" id="ad-result" style="margin-top:8px"></div>
     </div>
-    <div class="switch"><span id="city-admin-toggle-label"></span><input type="checkbox" id="city-admin-toggle"></div><div class="stats-title" id="city-manager-admin-title"></div><div id="admin-city-managers"></div>
-    <div class="stats-title" id="merchant-admin-title"></div>
-    <div id="admin-ads"></div>
-    <input type="text" id="admin-search" style="margin:0 0 10px">
-    <div class="sub" id="admin-count" style="margin:0 0 10px"></div>
-    <div id="admin-list"></div>
-    <button class="btn ghost hidden" id="admin-more" style="margin:4px 0 14px"></button>
+    
+    </div>
+    <div data-apane="city" class="hidden">
+    <div class="switch"><span id="city-admin-toggle-label"></span><input type="checkbox" id="city-admin-toggle"></div><div class="stats-title" id="city-manager-admin-title"></div>
+    
+      <div class="admin-toolbar"><input class="search" type="text" id="admin-city-search" style="margin:0"></div>
+      <div id="admin-city-managers"></div>
+    </div>
   </div>
 </main></section>
 
@@ -1082,12 +1161,43 @@ $('#city-admin-login-btn').onclick=async()=>{
   }else toast(t('wrongPass'));
 };
 
+Object.assign(I18N.zh,{tabOverview:'📊 概览',tabDrivers:'👥 司机审核',tabAds:'💼 招聘广告',tabData:'⬆⬇ 导入导出',tabAdSlot:'📣 广告位设置',tabCity:'🏙 城市管理员',allStatus:'全部',fSourceAll:'全部来源',fCountryAll:'全部国家',fVehicleAll:'全部车型',fFlagAll:'全部标记',srcSelf:'自发布',srcImported:'批量导入',srcSample:'示例',srcTest:'测试批次',adKindAll:'全部',adKindJob:'招聘职位',adKindMerchant:'商家广告',adKindOff:'已停用',adsSearch:'搜索标题 / 公司 / 城市…',citySearch:'搜索名字 / 城市…',confirmDelete:'确定删除吗？删了不能恢复。',noResults:'没有符合条件的，换个筛选试试',quickDrivers:'审核司机',quickDriversD:'待审核、搜索、置顶/推荐都在这里',quickAds:'招聘广告',quickAdsD:'商家广告和导入职位，开关/删除',quickData:'导入导出',quickDataD:'下载司机表、批量上传司机',quickAdSlot:'广告位设置',quickAdSlotD:'首页每10个司机的广告位',quickCity:'城市管理员',quickCityD:'申请审核和功能开关'});
+Object.assign(I18N.en,{tabOverview:'📊 Overview',tabDrivers:'👥 Drivers',tabAds:'💼 Job ads',tabData:'⬆⬇ Import/Export',tabAdSlot:'📣 Ad slot',tabCity:'🏙 City admins',allStatus:'All',fSourceAll:'All sources',fCountryAll:'All countries',fVehicleAll:'All vehicles',fFlagAll:'All flags',srcSelf:'Self-posted',srcImported:'Bulk imported',srcSample:'Samples',srcTest:'Test batch',adKindAll:'All',adKindJob:'Job posts',adKindMerchant:'Merchant ads',adKindOff:'Disabled',adsSearch:'Search title / company / city…',citySearch:'Search name / city…',confirmDelete:'Delete for good?',noResults:'Nothing matches. Try other filters.',quickDrivers:'Review drivers',quickDriversD:'Pending, search, pin/feature',quickAds:'Job ads',quickAdsD:'Merchant ads & imported jobs',quickData:'Import / Export',quickDataD:'Download or bulk-upload drivers',quickAdSlot:'Ad slot',quickAdSlotD:'Home ad every 10 drivers',quickCity:'City admins',quickCityD:'Applications & feature switch'});
+Object.assign(I18N.ar,{tabOverview:'📊 نظرة عامة',tabDrivers:'👥 السائقون',tabAds:'💼 إعلانات التوظيف',tabData:'⬆⬇ استيراد/تصدير',tabAdSlot:'📣 الإعلان',tabCity:'🏙 مدراء المدن',allStatus:'الكل',fSourceAll:'كل المصادر',fCountryAll:'كل الدول',fVehicleAll:'كل السيارات',fFlagAll:'كل العلامات',srcSelf:'نشر ذاتي',srcImported:'استيراد جماعي',srcSample:'أمثلة',srcTest:'دفعة اختبار',adKindAll:'الكل',adKindJob:'وظائف',adKindMerchant:'إعلانات التجار',adKindOff:'معطّل',adsSearch:'ابحث عن عنوان / شركة / مدينة…',citySearch:'ابحث عن اسم / مدينة…',confirmDelete:'حذف نهائي؟',noResults:'لا نتائج مطابقة. جرّب تصفية أخرى.',quickDrivers:'مراجعة السائقين',quickDriversD:'المعلقة والبحث والتثبيت',quickAds:'إعلانات التوظيف',quickAdsD:'إعلانات التجار والوظائف',quickData:'استيراد / تصدير',quickDataD:'تنزيل أو رفع جماعي',quickAdSlot:'إعداد الإعلان',quickAdSlotD:'إعلان كل 10 سائقين',quickCity:'مدراء المدن',quickCityD:'الطلبات ومفتاح الميزة'});
+Object.assign(I18N.ur,{tabOverview:'📊 جائزہ',tabDrivers:'👥 ڈرائیور',tabAds:'💼 نوکری اشتہارات',tabData:'⬆⬇ درآمد/برآمد',tabAdSlot:'📣 اشتہار',tabCity:'🏙 شہر منتظم',allStatus:'تمام',fSourceAll:'تمام ذرائع',fCountryAll:'تمام ممالک',fVehicleAll:'تمام گاڑیاں',fFlagAll:'تمام نشانات',srcSelf:'خود شائع',srcImported:'بلک درآمد',srcSample:'مثالیں',srcTest:'ٹیسٹ بیچ',adKindAll:'تمام',adKindJob:'نوکریاں',adKindMerchant:'تاجر اشتہارات',adKindOff:'بند',adsSearch:'عنوان / کمپنی / شہر تلاش کریں…',citySearch:'نام / شہر تلاش کریں…',confirmDelete:'ہمیشہ کے لیے حذف کریں؟',noResults:'کوئی نتیجہ نہیں۔ فلٹر بدلیں۔',quickDrivers:'ڈرائیور جائزہ',quickDriversD:'زیر التوا، تلاش، پن',quickAds:'نوکری اشتہارات',quickAdsD:'تاجر اشتہارات اور نوکریاں',quickData:'درآمد / برآمد',quickDataD:'ڈاؤن لوڈ یا بلک اپ لوڈ',quickAdSlot:'اشتہار کی ترتیب',quickAdSlotD:'ہر 10 ڈرائیوروں پر اشتہار',quickCity:'شہر منتظم',quickCityD:'درخواستیں اور سوئچ'});
+
 // admin
 let adminPass=sessionStorage.getItem('dadadriver-admin')||'';
 async function adminFetch(path,opts={}){
   return fetch(path,{...opts,headers:{'Content-Type':'application/json','x-admin-password':adminPass,...(opts.headers||{})}});
 }
 let adminDrivers=[], adminTotal=0, adminQ='', adminLoading=false;
+let adminTab='overview', adminPending=0, adminAdsAll=[], adminAdsQ='', adminAdsKind='all', adminCityAll=[], adminCityQ='';
+const adminF={status:'',source:'',country:'',vehicle:'',flag:''};
+function setAdminTab(tab){adminTab=tab;document.querySelectorAll('[data-atab]').forEach(b=>b.classList.toggle('on',b.dataset.atab===tab));document.querySelectorAll('[data-apane]').forEach(el=>el.classList.toggle('hidden',el.dataset.apane!==tab))}
+function renderAdminChrome(){
+  const labels={overview:'tabOverview',drivers:'tabDrivers',ads:'tabAds',data:'tabData',adslot:'tabAdSlot',city:'tabCity'};
+  document.querySelectorAll('[data-atab]').forEach(b=>{b.innerHTML=esc(t(labels[b.dataset.atab]))+(b.dataset.atab==='drivers'&&adminPending>0?`<span class="badge-n">${adminPending}</span>`:'')});
+  setAdminTab(adminTab);
+  const quick=[['drivers','quickDrivers','quickDriversD'],['ads','quickAds','quickAdsD'],['data','quickData','quickDataD'],['adslot','quickAdSlot','quickAdSlotD'],['city','quickCity','quickCityD']];
+  $('#admin-quick').innerHTML=quick.map(([tab,a,b])=>`<button type="button" data-quick="${tab}"><div class="qt">${esc(t(a))}${tab==='drivers'&&adminPending>0?` <span class="badge-n" style="background:#e53935;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px">${adminPending}</span>`:''}</div><div class="qd">${esc(t(b))}</div></button>`).join('');
+  document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>setAdminTab(b.dataset.quick));
+  document.querySelectorAll('[data-astatus]').forEach(b=>{b.textContent=b.dataset.astatus==='pending'?t('pending'):b.dataset.astatus==='approved'?t('approved'):t('allStatus');b.classList.toggle('on',adminF.status===b.dataset.astatus)});
+  const fill=(id,opts,val)=>{const el=$(id);el.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')};
+  fill('#admin-f-source',[['',t('fSourceAll')],['self',t('srcSelf')],['imported',t('srcImported')],['sample',t('srcSample')],['test',t('srcTest')]],adminF.source);
+  fill('#admin-f-country',[['',t('fCountryAll')],...Object.keys(COUNTRIES).map(c=>[c,countryName(c)])],adminF.country);
+  fill('#admin-f-vehicle',[['',t('fVehicleAll')],['sedan',t('sedan')],['suv',t('suv')],['van',t('van')],['truck',t('truck')],['nocar',t('nocar')]],adminF.vehicle);
+  fill('#admin-f-flag',[['',t('fFlagAll')],['featured',t('featured')],['pinned',t('pinned')]],adminF.flag);
+  document.querySelectorAll('[data-adkind]').forEach(b=>{b.textContent=t({all:'adKindAll',job:'adKindJob',merchant:'adKindMerchant',off:'adKindOff'}[b.dataset.adkind]);b.classList.toggle('on',adminAdsKind===b.dataset.adkind)});
+  $('#admin-ads-search').placeholder=t('adsSearch');$('#admin-city-search').placeholder=t('citySearch');
+}
+document.querySelectorAll('[data-atab]').forEach(b=>b.onclick=()=>setAdminTab(b.dataset.atab));
+document.querySelectorAll('[data-astatus]').forEach(b=>b.onclick=()=>{adminF.status=b.dataset.astatus;renderAdminChrome();loadAdmin(true)});
+[['#admin-f-source','source'],['#admin-f-country','country'],['#admin-f-vehicle','vehicle'],['#admin-f-flag','flag']].forEach(([id,k])=>{$(id).addEventListener('change',e=>{adminF[k]=e.target.value;loadAdmin(true)})});
+document.querySelectorAll('[data-adkind]').forEach(b=>b.onclick=()=>{adminAdsKind=b.dataset.adkind;renderAdminChrome();renderAdminAds()});
+$('#admin-ads-search').addEventListener('input',e=>{adminAdsQ=e.target.value;renderAdminAds()});
+$('#admin-city-search').addEventListener('input',e=>{adminCityQ=e.target.value;renderAdminCityManagers()});
+
 async function loadAdminStats(){
   try{
     const res=await adminFetch('/api/admin/stats');
@@ -1112,12 +1222,17 @@ async function loadAdmin(reset=true){
     const offset=reset?0:adminDrivers.length;
     const q=new URLSearchParams({limit:100,offset});
     if(adminQ.trim())q.set('q',adminQ.trim());
+    if(adminF.status)q.set('status',adminF.status);
+    if(adminF.source)q.set('source',adminF.source);
+    if(adminF.country)q.set('country',adminF.country);
+    if(adminF.vehicle)q.set('vehicleType',adminF.vehicle);
+    if(adminF.flag)q.set('flag',adminF.flag);
     const res=await adminFetch('/api/admin/drivers?'+q.toString());
     if(!res.ok){toast(t('wrongPass'));return false}
     const data=await res.json();
     $('#admin-login').classList.add('hidden');$('#admin-panel').classList.remove('hidden');
     $('#auto-toggle').checked=data.autoApprove;
-    adminTotal=data.total??0;
+    adminTotal=data.total??0;adminPending=data.pendingCount??adminPending;renderAdminChrome();
     if(reset)adminDrivers=data.drivers||[];
     else{const seen=new Set(adminDrivers.map(d=>d.id));for(const d of (data.drivers||[]))if(!seen.has(d.id)){adminDrivers.push(d);seen.add(d.id)}}
     renderAdminList();
@@ -1131,26 +1246,31 @@ function renderAdminList(){
   const more=$('#admin-more');
   more.textContent=t('loadMore');
   more.classList.toggle('hidden',adminDrivers.length>=adminTotal);
+  if(!adminDrivers.length){$('#admin-list').innerHTML=`<div class="empty">${esc(t('noResults'))}</div>`;return}
   $('#admin-list').innerHTML=adminDrivers.map(d=>`
-    <div class="admin-item">
-      <div class="name">${esc(d.name)} <span class="tag">${d.status==='pending'?t('pending'):t('approved')}</span>${d.sample?` <span class="tag">${t('sample')}</span>`:''}${d.testBatch?` <span class="tag">${t('testBatch')}</span>`:''}</div>
-      <div class="sub">${cityName(d.city)} · ${countryName(d.country)}${d.nationality?' · '+esc(natName(d.nationality)):''} · ${t(d.vehicleType)} ${esc(d.vehicleModel||'')}</div>
-      <div class="tags">${flagTags(d)}${payTags(d)}</div>
-      <div class="flag-toggles">
-        <label class="flag-toggle${d.featured?' on-featured':''}"><input type="checkbox" data-flag="featured" data-id="${d.id}" ${d.featured?'checked':''}> ${t('featured')}</label>
-        <label class="flag-toggle${d.pinned?' on-pinned':''}"><input type="checkbox" data-flag="pinned" data-id="${d.id}" ${d.pinned?'checked':''}> ${t('pinned')}</label>
+    <div class="admin-item"><div class="admin-row">
+      <div class="main">
+        <div class="name">${esc(d.name)} <span class="tag ${d.status==='pending'?'pending-tag':'live-tag'}">${d.status==='pending'?t('pending'):t('approved')}</span>${d.sample?` <span class="tag">${t('sample')}</span>`:''}${d.testBatch?` <span class="tag">${t('testBatch')}</span>`:''}${d.imported?` <span class="tag">${t('srcImported')}</span>`:''}</div>
+        <div class="sub">${cityName(d.city)} · ${countryName(d.country)}${d.nationality?' · '+esc(natName(d.nationality)):''} · ${t(d.vehicleType)} ${esc(d.vehicleModel||'')}${d.whatsapp?' · '+esc(d.whatsapp):''}${d.createdAt?' · '+esc(postedText(d)):''}</div>
+        <div class="tags">${flagTags(d)}${payTags(d)}</div>
+        <div class="flag-toggles">
+          <label class="flag-toggle${d.featured?' on-featured':''}"><input type="checkbox" data-flag="featured" data-id="${d.id}" ${d.featured?'checked':''}> ${t('featured')}</label>
+          <label class="flag-toggle${d.pinned?' on-pinned':''}"><input type="checkbox" data-flag="pinned" data-id="${d.id}" ${d.pinned?'checked':''}> ${t('pinned')}</label>
+        </div>
       </div>
-      ${d.status==='pending'?`<button class="btn blue small" data-approve="${d.id}">${t('approve')}</button>`:''}
-      <button class="btn red small" data-delete="${d.id}">${t('del')}</button>
-    </div>`).join('');
+      <div class="acts">
+        ${d.status==='pending'?`<button class="btn blue" data-approve="${d.id}">${t('approve')}</button>`:''}
+        <button class="btn red" data-delete="${d.id}">${t('del')}</button>
+      </div>
+    </div></div>`).join('');
   document.querySelectorAll('[data-flag]').forEach(cb=>cb.onchange=async()=>{
     cb.disabled=true;
     const res=await adminFetch('/api/admin/flags/'+encodeURIComponent(cb.dataset.id),{method:'POST',body:JSON.stringify({[cb.dataset.flag]:cb.checked})});
     if(res.ok){await loadDrivers();loadAdmin()}
     else{toast(t('flagFailed'));loadAdmin()}
   });
-  document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/approve/'+encodeURIComponent(b.dataset.approve),{method:'POST'});loadAdmin();loadDrivers()});
-  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/delete/'+encodeURIComponent(b.dataset.delete),{method:'POST'});loadAdmin();loadDrivers()});
+  document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=async()=>{b.disabled=true;await adminFetch('/api/admin/approve/'+encodeURIComponent(b.dataset.approve),{method:'POST'});loadAdmin();loadDrivers()});
+  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm(t('confirmDelete')))return;await adminFetch('/api/admin/delete/'+encodeURIComponent(b.dataset.delete),{method:'POST'});loadAdmin();loadDrivers()});
 }
 let adminSearchTimer=null;
 $('#admin-search').addEventListener('input',e=>{adminQ=e.target.value;clearTimeout(adminSearchTimer);adminSearchTimer=setTimeout(()=>loadAdmin(true),350)});
@@ -1209,34 +1329,50 @@ $('#ad-save').onclick=async()=>{
   else $('#ad-result').textContent=t('adSaveFailed');
 };
 
+function renderAdminCityManagers(){
+  const q=adminCityQ.trim().toLowerCase();
+  const ms=adminCityAll.filter(m=>!q||[m.name,m.city,m.country,m.whatsapp].join(' ').toLowerCase().includes(q));
+  $('#admin-city-managers').innerHTML=ms.length?ms.map(m=>`<div class="admin-item"><div class="admin-row"><div class="main"><div class="name">${esc(m.name)} <span class="tag ${m.status==='pending'?'pending-tag':'live-tag'}">${m.status==='pending'?t('pending'):(m.status==='approved'?t('approved'):t('rejected'))}</span></div><div class="sub">${cityName(m.city)} · ${countryName(m.country)} · ${esc(m.whatsapp)}</div></div><div class="acts">${m.status==='pending'?`<button class="btn blue" data-cm-approve="${m.id}">${t('approve')}</button><button class="btn ghost" data-cm-reject="${m.id}">${t('reject')}</button>`:''}<button class="btn red" data-cm-delete="${m.id}">${t('del')}</button></div></div></div>`).join(''):`<div class="empty">${esc(t('noResults'))}</div>`;
+  document.querySelectorAll('[data-cm-approve]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/approve/'+encodeURIComponent(b.dataset.cmApprove),{method:'POST'});loadAdminCityManagers();loadDrivers()});
+  document.querySelectorAll('[data-cm-reject]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/reject/'+encodeURIComponent(b.dataset.cmReject),{method:'POST'});loadAdminCityManagers()});
+  document.querySelectorAll('[data-cm-delete]').forEach(b=>b.onclick=async()=>{if(!confirm(t('confirmDelete')))return;await adminFetch('/api/admin/city-managers/delete/'+encodeURIComponent(b.dataset.cmDelete),{method:'POST'});loadAdminCityManagers();loadDrivers()});
+}
 async function loadAdminCityManagers(){
   $('#city-manager-admin-title').textContent=t('cityAdminAdminTitle');
   try{
     const res=await adminFetch('/api/admin/city-managers');if(!res.ok)return;
-    const data=await res.json();$('#city-admin-toggle').checked=!!data.enabled;$('#city-admin-toggle-label').textContent=t('cityAdminToggle');const ms=data.managers||[];
-    $('#admin-city-managers').innerHTML=ms.map(m=>`<div class="admin-item"><div class="name">${esc(m.name)} <span class="tag">${m.status==='pending'?t('pending'):(m.status==='approved'?t('approved'):t('rejected'))}</span></div><div class="sub">${cityName(m.city)} · ${countryName(m.country)} · ${esc(m.whatsapp)}</div>${m.status==='pending'?`<button class="btn blue small" data-cm-approve="${m.id}">${t('approve')}</button><button class="btn ghost small" data-cm-reject="${m.id}">${t('reject')}</button>`:''}<button class="btn red small" data-cm-delete="${m.id}">${t('del')}</button></div>`).join('');
-    document.querySelectorAll('[data-cm-approve]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/approve/'+encodeURIComponent(b.dataset.cmApprove),{method:'POST'});loadAdminCityManagers();loadDrivers()});
-    document.querySelectorAll('[data-cm-reject]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/reject/'+encodeURIComponent(b.dataset.cmReject),{method:'POST'});loadAdminCityManagers()});
-    document.querySelectorAll('[data-cm-delete]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/city-managers/delete/'+encodeURIComponent(b.dataset.cmDelete),{method:'POST'});loadAdminCityManagers();loadDrivers()});
+    const data=await res.json();$('#city-admin-toggle').checked=!!data.enabled;$('#city-admin-toggle-label').textContent=t('cityAdminToggle');
+    adminCityAll=data.managers||[];renderAdminCityManagers();
   }catch(e){}
 }
 $('#city-admin-toggle').onchange=async e=>{await adminFetch('/api/admin/city-admin-toggle',{method:'POST',body:JSON.stringify({enabled:e.target.checked})});loadCityAdminConfig();loadDrivers()};
 // merchant ads (admin: toggle/delete only, no review)
+function renderAdminAds(){
+  const q=adminAdsQ.trim().toLowerCase();
+  const ads=adminAdsAll.filter(a=>{
+    if(adminAdsKind==='job'&&a.kind!=='job')return false;
+    if(adminAdsKind==='merchant'&&a.kind==='job')return false;
+    if(adminAdsKind==='off'&&a.enabled!==false)return false;
+    if(q&&![a.title,a.description,a.company,a.city,a.country,a.source].join(' ').toLowerCase().includes(q))return false;
+    return true;
+  });
+  $('#admin-ads-count').textContent=t('showing').replace('{n}',ads.length).replace('{total}',adminAdsAll.length);
+  $('#admin-ads').innerHTML=ads.length?ads.map(a=>`
+      <div class="admin-item"><div class="admin-row">
+        ${a.photo?`<img class="avatar" src="${esc(a.photo)}" alt="" style="border-radius:10px">`:''}
+        <div class="main"><div class="name">${esc(a.title||a.description||'')}</div>
+        <div class="sub"><span class="tag ${a.enabled===false?'pending-tag':'live-tag'}">${a.status==='pending'?t('merchantPending'):(a.enabled===false?t('merchantOff'):t('merchantLive'))}</span>${a.kind==='job'?` ${esc(a.company||'')} · ${esc(a.city||'')} ${esc(a.country||'')} · ${esc(a.salary||'')} · ${esc(a.source||'')}`:` ${esc(a.link||'')}`}</div>
+        <label class="flag-toggle" style="margin-top:8px;display:inline-flex"><input type="checkbox" data-ad-toggle="${a.id}" ${a.enabled===false?'':'checked'}> ${t('adEnabled')}</label></div>
+        <div class="acts"><button class="btn red" data-ad-delete="${a.id}">${t('del')}</button></div>
+      </div></div>`).join(''):`<div class="empty">${esc(t('noResults'))}</div>`;
+  document.querySelectorAll('[data-ad-delete]').forEach(b=>b.onclick=async()=>{if(!confirm(t('confirmDelete')))return;await adminFetch('/api/admin/ads/delete/'+encodeURIComponent(b.dataset.adDelete),{method:'POST'});loadAdminAds();loadAd()});
+  document.querySelectorAll('[data-ad-toggle]').forEach(cb=>cb.onchange=async()=>{await adminFetch('/api/admin/ads/toggle/'+encodeURIComponent(cb.dataset.adToggle),{method:'POST',body:JSON.stringify({enabled:cb.checked})});loadAdminAds();loadAd()});
+}
 async function loadAdminAds(){
   $('#merchant-admin-title').textContent=t('merchantAdminTitle');
   try{
-    const res=await adminFetch('/api/admin/ads'); if(!res.ok)return;
-    const ads=(await res.json()).ads||[];
-    $('#admin-ads').innerHTML=ads.map(a=>`
-      <div class="admin-item">
-        <div class="row">${a.photo?`<img class="avatar" src="${esc(a.photo)}" alt="" style="border-radius:10px">`:''}
-          <div><div class="name">${esc(a.title||a.description||'')}</div>
-          <div class="sub">${a.status==='pending'?t('merchantPending'):(a.enabled===false?t('merchantOff'):t('merchantLive'))}${a.kind==='job'?` · ${esc(a.company||'')} · ${esc(a.city||'')} ${esc(a.country||'')} · ${esc(a.salary||'')} · ${esc(a.source||'')}`:` · ${esc(a.link||'')}`}</div></div></div>
-        <label class="flag-toggle" style="margin-top:10px"><input type="checkbox" data-ad-toggle="${a.id}" ${a.enabled===false?'':'checked'}> ${t('adEnabled')}</label>
-        <button class="btn red small" data-ad-delete="${a.id}">${t('del')}</button>
-      </div>`).join('');
-    document.querySelectorAll('[data-ad-delete]').forEach(b=>b.onclick=async()=>{await adminFetch('/api/admin/ads/delete/'+encodeURIComponent(b.dataset.adDelete),{method:'POST'});loadAdminAds();loadAd()});
-    document.querySelectorAll('[data-ad-toggle]').forEach(cb=>cb.onchange=async()=>{await adminFetch('/api/admin/ads/toggle/'+encodeURIComponent(cb.dataset.adToggle),{method:'POST',body:JSON.stringify({enabled:cb.checked})});loadAdminAds();loadAd()});
+    const res=await adminFetch('/api/admin/ads?limit=1000'); if(!res.ok)return;
+    adminAdsAll=(await res.json()).ads||[];renderAdminAds();
   }catch(e){}
 }
 
@@ -1329,6 +1465,7 @@ function applyLang(){
   if(pubLat!=null)$('#pub-loc-status').textContent='📍 '+t('locationSet');
   $('#import-title').textContent=t('importTitle');$('#import-hint').textContent=t('importHint');$('#import-btn').textContent=t('importBtn');$('#import-template').textContent=t('importTemplate');$('#auto-label').textContent=t('autoApprove');$('#approve-all').textContent=t('approveAll');$('#download-drivers').textContent=t('downloadDrivers');
   renderAdAdmin();fillCityAdmin();renderLangs();renderFilters();renderList();renderJobs();fillPublish();if(homeMode==='map'&&!$('#view-map').classList.contains('hidden'))renderMap();
+  renderAdminChrome();
   if(adminPass&&!$('#admin-panel').classList.contains('hidden'))loadAdmin();
 }
 async function loadDrivers(){
