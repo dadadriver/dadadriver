@@ -382,6 +382,8 @@ function validateDriver(b) {
       : {}),
   };
   if (!d.name || !d.country || !d.city || d.whatsapp.length < 8) return null;
+  // Drivers with a real photo (personal or vehicle, not the default Yaris) are featured first.
+  if (d.photo || (d.vehiclePhoto && d.vehiclePhoto !== '/yaris.jpg')) d.featured = true;
   return d;
 }
 
@@ -551,7 +553,14 @@ function driverWhere(url, { admin = false } = {}) {
   const sp = url.searchParams;
   if (admin) {
     const status = sp.get('status');
-    if (status === 'pending' || status === 'approved') { where.push('status=?'); args.push(status); } const source = sp.get('source'); if (source === 'imported') where.push(`COALESCE(json_extract(data,'$.imported'),0)=1`); else if (source === 'sample') where.push(`COALESCE(json_extract(data,'$.sample'),0)=1`); else if (source === 'test') where.push(`json_extract(data,'$.testBatch') IS NOT NULL`); else if (source === 'self') where.push(`COALESCE(json_extract(data,'$.sample'),0)=0 AND COALESCE(json_extract(data,'$.imported'),0)=0 AND json_extract(data,'$.testBatch') IS NULL`); const flag = sp.get('flag'); if (flag === 'featured' || flag === 'pinned') where.push(`COALESCE(json_extract(data,'$.${flag}'),0)=1`);
+    if (status === 'pending' || status === 'approved') { where.push('status=?'); args.push(status); }
+    const source = sp.get('source');
+    if (source === 'imported') where.push(`COALESCE(json_extract(data,'$.imported'),0)=1`);
+    else if (source === 'sample') where.push(`COALESCE(json_extract(data,'$.sample'),0)=1`);
+    else if (source === 'test') where.push(`json_extract(data,'$.testBatch') IS NOT NULL`);
+    else if (source === 'self') where.push(`COALESCE(json_extract(data,'$.sample'),0)=0 AND COALESCE(json_extract(data,'$.imported'),0)=0 AND json_extract(data,'$.testBatch') IS NULL`);
+    const flag = sp.get('flag');
+    if (flag === 'featured' || flag === 'pinned') where.push(`COALESCE(json_extract(data,'$.${flag}'),0)=1`);
   } else {
     where.push(`status='approved'`);
   }
